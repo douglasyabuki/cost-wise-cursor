@@ -23,7 +23,7 @@ interface PricingSection {
 
 const PRICING_SECTIONS: readonly PricingSection[] = [
   {
-    heading: /^##\s+Cursor Models\s*$/i,
+    heading: /^#{2,3}\s+Cursor Models\s*$/i,
     label: "Cursor Models",
     usagePool: "cursor-models",
     fallbackProvider: "Cursor",
