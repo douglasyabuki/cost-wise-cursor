@@ -36,6 +36,19 @@ export default defineConfig({
         secure: true,
         rewrite: (requestPath) => requestPath.replace(/^\/frontier-code/, ""),
       },
+
+      "^/ai-coding-daily/mcp/leaderboard$": {
+        target: "https://aicodingdaily.com",
+        changeOrigin: true,
+        rewrite: () => "/mcp/leaderboard",
+      },
+
+      "^/ramp-swe-bench/results\\.csv(?:\\.gz)?$": {
+        target: "https://labs.ramp.com",
+        changeOrigin: true,
+        rewrite: (requestPath) =>
+          requestPath.replace(/^\/ramp-swe-bench/, "/swebench/v2/data/v21"),
+      },
     },
   },
 });

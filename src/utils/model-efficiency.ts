@@ -1,3 +1,24 @@
+const REASONING_EFFORT_ORDER: readonly string[] = [
+  "none",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+];
+
+/**
+ * Orders published reasoning-effort labels from lowest to highest.
+ * @param effort - Case-insensitive reasoning-effort label.
+ * @returns A sort rank, with unrecognized labels after the standard levels.
+ * @example getReasoningEffortOrder("High") // 4
+ */
+export const getReasoningEffortOrder = (effort: string): number => {
+  const index = REASONING_EFFORT_ORDER.indexOf(effort.toLowerCase());
+  return index === -1 ? REASONING_EFFORT_ORDER.length : index;
+};
+
 /**
  * A selected benchmark configuration used to compare model efficiency.
  *

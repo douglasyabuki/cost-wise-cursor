@@ -3,19 +3,28 @@ import {
   CheckIcon,
   CircleCheck,
   CircleXIcon,
+  ListChecksIcon,
   RotateCcwIcon,
+  SquareTerminalIcon,
+  TimerIcon,
 } from "lucide-react";
 import { useState } from "react";
 
+import { AiCodingDailyDashboard } from "@/components/benchmarks/ai-coding-daily/ai-coding-daily-dashboard";
 import { DeepSweDashboard } from "@/components/benchmarks/deep-swe/deep-swe-dashboard";
 import { FrontierCodeDashboard } from "@/components/benchmarks/frontier-code/frontier-code-dashboard";
+import { RampSweBenchDashboard } from "@/components/benchmarks/ramp-swe-bench/ramp-swe-bench-dashboard";
+import { TerminalBenchDashboard } from "@/components/benchmarks/terminal-bench/terminal-bench-dashboard";
 import { LogoMark } from "@/components/logo-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { AiCodingDailyService } from "@/services/ai-coding-daily";
 import { CursorService } from "@/services/cursor";
 import { DeepSweService } from "@/services/deep-swe";
 import { FrontierCodeService } from "@/services/frontier-code";
+import { RampSweBenchService } from "@/services/ramp-swe-bench";
+import { TerminalBenchService } from "@/services/terminal-bench";
 import type { DeepSweVersion } from "@/types-and-constants/deep-swe";
 import type {
   FrontierCodeSubset,
@@ -29,9 +38,15 @@ interface DataSourceStatusProps {
   onRetry: () => void;
 }
 
-type BenchmarkId = "deep-swe" | "frontier-code";
-
 const benchmarkOptions = [
+  {
+    id: "terminal-bench",
+    label: "Terminal-Bench 4.1",
+    description:
+      "Real-world terminal tasks scored by how often agents complete them.",
+    icon: SquareTerminalIcon,
+    Dashboard: TerminalBenchDashboard,
+  },
   {
     id: "deep-swe",
     label: "DeepSWE",
@@ -46,7 +61,25 @@ const benchmarkOptions = [
       "A mergeability benchmark: would a maintainer actually merge the change?",
     logo: "frontier",
   },
+  {
+    id: "ai-coding-daily",
+    label: "AI Coding Daily",
+    description:
+      "Frequent coding evaluations scored on implementation quality.",
+    icon: TimerIcon,
+    Dashboard: AiCodingDailyDashboard,
+  },
+  {
+    id: "ramp-swe-bench",
+    label: "Ramp SWE-Bench",
+    description:
+      "Real GitHub issues solved with each model’s native agent harness.",
+    icon: ListChecksIcon,
+    Dashboard: RampSweBenchDashboard,
+  },
 ] as const;
+
+type BenchmarkId = (typeof benchmarkOptions)[number]["id"];
 
 /**
  * Returns a readable error message.
@@ -122,13 +155,13 @@ const DataSourceStatus = ({
 /**
  * Displays the benchmark dashboards and their independent data-source states.
  *
- * DeepSWE is the default benchmark. Query results remain cached while the user
+ * Terminal-Bench 4.1 is the default. Query results remain cached while the user
  * switches benchmarks, versions, or FrontierCode subsets.
  *
  * @returns The main application content.
  */
 export const HomePage = () => {
-  const [benchmark, setBenchmark] = useState<BenchmarkId>("deep-swe");
+  const [benchmark, setBenchmark] = useState<BenchmarkId>("terminal-bench");
   const [deepSweVersion, setDeepSweVersion] = useState<DeepSweVersion>("v1.1");
   const [frontierCodeVersion, setFrontierCodeVersion] =
     useState<FrontierCodeVersion>("v1.1");
@@ -142,6 +175,30 @@ export const HomePage = () => {
     FrontierCodeService.getChangelog(),
   );
   const cursorQuery = useQuery(CursorService.getModelPrices());
+  const terminalBenchQuery = useQuery({
+    ...TerminalBenchService.getLeaderboard(),
+    enabled: benchmark === "terminal-bench",
+  });
+  const aiCodingDailyQuery = useQuery({
+    ...AiCodingDailyService.getLeaderboard(),
+    enabled: benchmark === "ai-coding-daily",
+  });
+  const rampSweBenchQuery = useQuery({
+    ...RampSweBenchService.getLeaderboard(),
+    enabled: benchmark === "ramp-swe-bench",
+  });
+  const costBenchmarkQueries = {
+    "terminal-bench": terminalBenchQuery,
+    "ai-coding-daily": aiCodingDailyQuery,
+    "ramp-swe-bench": rampSweBenchQuery,
+  };
+  const selectedOption = benchmarkOptions.find(
+    (option) => option.id === benchmark,
+  );
+  const costBenchmark =
+    selectedOption && "Dashboard" in selectedOption
+      ? { ...selectedOption, query: costBenchmarkQueries[selectedOption.id] }
+      : undefined;
 
   return (
     <div className="container">
@@ -168,14 +225,11 @@ export const HomePage = () => {
           >
             Choose a benchmark
           </h2>
-          <p className="text-muted-foreground mt-1 text-sm leading-6">
-            Start with the view that matches the question you want to answer.
-          </p>
         </div>
 
         <div
           aria-labelledby="benchmark-picker-heading"
-          className="flex w-auto max-w-max flex-col gap-4 md:grid md:grid-cols-2 xl:grid-cols-3"
+          className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3"
           role="group"
         >
           {benchmarkOptions.map((option) => {
@@ -184,7 +238,7 @@ export const HomePage = () => {
             return (
               <Button
                 aria-pressed={isSelected}
-                className="h-auto min-h-32 items-start justify-between gap-4 rounded-xl px-4 py-4 text-left whitespace-normal active:not-aria-[haspopup]:translate-y-0!"
+                className="h-auto items-start justify-between gap-3 rounded-xl p-3 text-left whitespace-normal active:not-aria-[haspopup]:translate-y-0! sm:min-h-24 sm:p-4"
                 key={option.id}
                 onClick={() => setBenchmark(option.id)}
                 type="button"
@@ -195,11 +249,15 @@ export const HomePage = () => {
                     aria-hidden="true"
                     className="bg-muted text-foreground mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg"
                   >
-                    <LogoMark
-                      alt=""
-                      className="size-5 object-contain"
-                      name={option.logo}
-                    />
+                    {"logo" in option ? (
+                      <LogoMark
+                        alt=""
+                        className="size-5 object-contain"
+                        name={option.logo}
+                      />
+                    ) : (
+                      <option.icon className="size-5" />
+                    )}
                   </span>
                   <span className="flex min-w-0 flex-col items-start gap-1">
                     <span className="font-semibold">{option.label}</span>
@@ -218,6 +276,79 @@ export const HomePage = () => {
             );
           })}
         </div>
+
+        {costBenchmark && (
+          <div className="min-w-0">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+              <h2 className="text-xl leading-tight font-semibold tracking-tight">
+                {costBenchmark.label} leaderboard
+              </h2>
+              <div
+                aria-label={`${costBenchmark.label} data source status`}
+                className="flex flex-wrap gap-2"
+              >
+                <DataSourceStatus
+                  error={costBenchmark.query.error}
+                  isPending={costBenchmark.query.isFetching}
+                  label={costBenchmark.label}
+                  onRetry={() => void costBenchmark.query.refetch()}
+                />
+                <DataSourceStatus
+                  error={cursorQuery.error}
+                  isPending={cursorQuery.isPending}
+                  label="Cursor pricing"
+                  onRetry={() => void cursorQuery.refetch()}
+                />
+              </div>
+            </div>
+
+            {costBenchmark.query.data ? (
+              <>
+                {costBenchmark.query.isError && (
+                  <p
+                    className="text-muted-foreground mb-4 text-sm"
+                    role="status"
+                  >
+                    The refresh failed. Showing the last loaded results.
+                  </p>
+                )}
+                <costBenchmark.Dashboard
+                  cursorModelPrices={cursorQuery.data}
+                  key={costBenchmark.id}
+                  leaderboard={costBenchmark.query.data}
+                />
+              </>
+            ) : costBenchmark.query.isError ? (
+              <div
+                className="border-destructive/50 bg-destructive/5 flex min-h-48 flex-col items-center justify-center gap-3 border p-6 text-center"
+                role="alert"
+              >
+                <div>
+                  <p className="font-medium">
+                    Could not load the {costBenchmark.label} leaderboard
+                  </p>
+                  <p className="text-muted-foreground mt-1 text-sm">
+                    {getErrorMessage(costBenchmark.query.error)}
+                  </p>
+                </div>
+                <Button
+                  onClick={() => void costBenchmark.query.refetch()}
+                  type="button"
+                  variant="outline"
+                >
+                  Try again
+                </Button>
+              </div>
+            ) : (
+              <div
+                className="border-border text-muted-foreground flex min-h-96 items-center justify-center border text-sm"
+                role="status"
+              >
+                Loading {costBenchmark.label} leaderboard…
+              </div>
+            )}
+          </div>
+        )}
 
         {benchmark === "deep-swe" && (
           <div>

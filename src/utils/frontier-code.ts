@@ -7,6 +7,7 @@ import type {
   FrontierCodeVersion,
   FrontierCodeVersionData,
 } from "@/types-and-constants/frontier-code";
+import { getReasoningEffortOrder } from "@/utils/model-efficiency";
 
 const FRONTIER_CODE_VERSION_KEY: Readonly<
   Record<FrontierCodeVersion, "v1" | "v1_1">
@@ -14,16 +15,6 @@ const FRONTIER_CODE_VERSION_KEY: Readonly<
   v1: "v1",
   "v1.1": "v1_1",
 };
-
-const FRONTIER_CODE_REASONING_EFFORT_ORDER = [
-  "none",
-  "minimal",
-  "low",
-  "medium",
-  "high",
-  "xhigh",
-  "max",
-] as const;
 
 const FRONTIER_CODE_CHANGELOG_DATE_PATTERN =
   /^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}$/i;
@@ -401,13 +392,7 @@ export const compareFrontierCodeModelNames = (
  * @param effort - Reasoning-effort label.
  * @returns Semantic order, with unknown values after known efforts.
  */
-export const getFrontierCodeReasoningEffortOrder = (effort: string): number => {
-  const index = FRONTIER_CODE_REASONING_EFFORT_ORDER.indexOf(
-    effort.toLowerCase() as (typeof FRONTIER_CODE_REASONING_EFFORT_ORDER)[number],
-  );
-
-  return index === -1 ? FRONTIER_CODE_REASONING_EFFORT_ORDER.length : index;
-};
+export const getFrontierCodeReasoningEffortOrder = getReasoningEffortOrder;
 
 /**
  * Formats a FrontierCode score as a percentage.

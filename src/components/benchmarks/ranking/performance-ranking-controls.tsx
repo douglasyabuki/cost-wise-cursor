@@ -21,11 +21,13 @@ const PERFORMANCE_RANKING_MODE_OPTIONS = [
  * @property label - Accessible label for the toggle group.
  * @property value - Current Best/All mode.
  * @property onChange - Called when the user chooses another mode.
+ * @property allLabel - Label for the All mode; defaults to "All effort levels".
  */
 interface RankingModeToggleProps {
   label: string;
   value: PerformanceRankingMode;
   onChange: (value: PerformanceRankingMode) => void;
+  allLabel?: string;
 }
 
 /**
@@ -35,6 +37,7 @@ interface RankingModeToggleProps {
  * @returns A keyboard-accessible single-select toggle group.
  */
 export const RankingModeToggle = ({
+  allLabel = "All effort levels",
   label,
   onChange,
   value,
@@ -52,16 +55,19 @@ export const RankingModeToggle = ({
     value={[value]}
     variant="outline"
   >
-    {PERFORMANCE_RANKING_MODE_OPTIONS.map((option) => (
-      <ToggleGroupItem
-        aria-label={option.label}
-        className="min-w-10"
-        key={option.value}
-        value={option.value}
-      >
-        {option.label}
-      </ToggleGroupItem>
-    ))}
+    {PERFORMANCE_RANKING_MODE_OPTIONS.map((option) => {
+      const optionLabel = option.value === "all" ? allLabel : option.label;
+      return (
+        <ToggleGroupItem
+          aria-label={optionLabel}
+          className="min-w-10"
+          key={option.value}
+          value={option.value}
+        >
+          {optionLabel}
+        </ToggleGroupItem>
+      );
+    })}
   </ToggleGroup>
 );
 

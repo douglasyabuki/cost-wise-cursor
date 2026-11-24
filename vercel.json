@@ -2,6 +2,18 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/ai-coding-daily/mcp/leaderboard",
+      "destination": "https://aicodingdaily.com/mcp/leaderboard"
+    },
+    {
+      "source": "/ramp-swe-bench/results.csv.gz",
+      "destination": "https://labs.ramp.com/swebench/v2/data/v21/results.csv.gz"
+    },
+    {
+      "source": "/ramp-swe-bench/results.csv",
+      "destination": "https://labs.ramp.com/swebench/v2/data/v21/results.csv"
+    },
+    {
       "source": "/deep-swe/artifacts/:version/leaderboard-live.json",
       "destination": "https://deepswe.datacurve.ai/artifacts/:version/leaderboard-live.json"
     },

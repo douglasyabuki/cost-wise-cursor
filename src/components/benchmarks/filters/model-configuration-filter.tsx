@@ -56,6 +56,7 @@ export interface ModelConfigurationGroup {
  * @property hiddenConfigIds - Configuration ids hidden by the efficiency view.
  * @property models - Prepared model groups and configuration options.
  * @property selectedConfigs - Configuration ids currently selected by the user.
+ * @property showHarnesses - Whether option labels include harnesses; defaults to false.
  * @property totalCount - Total number of available configurations.
  * @property onSelectCursorModels - Selects matched models that do not require legacy Max Mode.
  * @property onSelectCursorModelsWithMax - Selects all matched models, including legacy Max Mode models.
@@ -70,6 +71,7 @@ export interface ModelConfigurationFilterProps {
   hiddenConfigIds: ReadonlySet<string>;
   models: readonly ModelConfigurationGroup[];
   selectedConfigs: ReadonlySet<string>;
+  showHarnesses?: boolean;
   totalCount: number;
   onSelectCursorModels: () => void;
   onSelectCursorModelsWithMax: () => void;
@@ -93,6 +95,7 @@ export const ModelConfigurationFilter = ({
   hiddenConfigIds,
   models,
   selectedConfigs,
+  showHarnesses = false,
   totalCount,
   onSelectCursorModels,
   onSelectCursorModelsWithMax,
@@ -253,7 +256,7 @@ export const ModelConfigurationFilter = ({
                   </div>
 
                   <ToggleGroup
-                    aria-label={`${modelGroup.model} reasoning levels`}
+                    aria-label={`${modelGroup.model} ${showHarnesses ? "configurations" : "reasoning levels"}`}
                     className="ml-6 max-w-full flex-wrap"
                     multiple
                     onValueChange={(values) =>
@@ -266,7 +269,11 @@ export const ModelConfigurationFilter = ({
                   >
                     {modelGroup.rows.map((row) => (
                       <ToggleGroupItem
-                        aria-label={`${modelGroup.model} ${row.effort} reasoning level`}
+                        aria-label={
+                          showHarnesses
+                            ? row.title
+                            : `${modelGroup.model} ${row.effort} reasoning level`
+                        }
                         key={row.config}
                         pressed={selectedLevelIds.includes(row.config)}
                         size="sm"

@@ -2,8 +2,8 @@
 
 This application helps Cursor users compare available AI models across coding benchmarks, including performance and cost efficiency.
 
-The app combines DeepSWE and FrontierCode benchmark results with Cursor's model
-catalog and pricing documentation. This makes it easier to answer questions
+The app combines five coding benchmarks with Cursor's model catalog and pricing
+documentation. This makes it easier to answer questions
 such as:
 
 - Which high-performing models are available in Cursor?
@@ -16,6 +16,29 @@ Cost Wise Cursor is an independent comparison tool. It is not affiliated with Cu
 Datacurve, or any model provider.
 
 ## Data sources
+
+### Terminal-Bench 4.1
+
+[Terminal-Bench](https://www.tbench.ai/) is the default dashboard. It loads
+Harbor's public Terminal-Bench 4.1 leaderboard directly from the browser and
+plots published accuracy against reported total USD divided by the number of
+trials. Model, harness, and reasoning effort identify each configuration.
+
+### AI Coding Daily
+
+[AI Coding Daily](https://aicodingdaily.com/leaderboard) publishes frequent
+coding evaluations. The app requests its public `query-leaderboard` MCP tool
+through a same-origin route. The ranking uses the published points out of 90.
+The chart uses the percentage of that maximum and the reported average API
+cost in USD per prompt.
+
+### Ramp SWE-Bench
+
+[Ramp SWE-Bench](https://labs.ramp.com/swebench) publishes native-harness
+results for real engineering tasks. The app loads the v2.1 data export, using
+gzip when supported, and aggregates outcomes by model, effort, and harness.
+The score uses resolved tasks divided by completed tasks, including failures.
+Average API-equivalent cost uses the completed tasks with a reported price.
 
 ### DeepSWE
 
@@ -122,11 +145,10 @@ filters.
 
 ### Benchmark tabs and filters
 
-DeepSWE and FrontierCode are separate top-level tabs, with DeepSWE selected by
-default. Each tab keeps its own benchmark description, version controls,
-configuration filters, source status, comparison chart, and ranking. Changing
-a version, subset, model, or reasoning-effort level updates both visualizations
-in that tab.
+Terminal-Bench 4.1 opens by default. Each benchmark has its own configuration
+filters, source status, comparison chart, and ranking. Changing a version,
+subset, model, or configuration updates both visualizations for that benchmark.
+Results without reported cost remain eligible for the ranking.
 
 DeepSWE has `v1` and `v1.1` version controls. FrontierCode has the same version
 controls plus `Main (100)` and `Extended (150)` subset controls.
@@ -283,6 +305,11 @@ proxy routes:
 | `/cursor-docs/*`   | `https://cursor.com/*`           |
 | `/deep-swe/*`      | `https://deepswe.datacurve.ai/*` |
 | `/frontier-code/*` | `https://cognition.com/*`        |
+| `/ai-coding-daily/mcp/leaderboard` | `https://aicodingdaily.com/mcp/leaderboard` |
+| `/ramp-swe-bench/results.csv.gz` | `https://labs.ramp.com/swebench/v2/data/v21/results.csv.gz` |
+| `/ramp-swe-bench/results.csv` | `https://labs.ramp.com/swebench/v2/data/v21/results.csv` |
+
+Harbor's Terminal-Bench endpoint supports direct cross-origin requests.
 
 Vite's `server.proxy` only applies to the development server. A production
 deployment needs equivalent Vercel rewrites or serverless proxy endpoints.

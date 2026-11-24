@@ -19,11 +19,13 @@ import {
 import { getModelColor } from "@/utils/model-colors";
 
 /**
- * A normalized efficiency-chart point used by both benchmark datasets.
+ * A normalized point for the shared efficiency chart.
  *
  * @property config - Stable configuration identifier used for focus and context actions.
  * @property model - Model identifier shown in labels and the legend color.
  * @property effort - Reasoning-effort label shown beside the model.
+ * @property configurationLabel - Optional harness and effort detail for point inspection.
+ * @property lineGroup - Optional key for connecting comparable runs within a model.
  * @property isLabelAnchor - Whether this point is the default label anchor for its model.
  * @property score - Score in percentage points.
  * @property xValue - Normalized x-axis value, such as cost or an efficiency metric.
@@ -32,6 +34,8 @@ export interface EfficiencyChartPoint {
   config: string;
   model: string;
   effort: string;
+  configurationLabel?: string;
+  lineGroup?: string;
   isLabelAnchor: boolean;
   score: number;
   xValue: number;
@@ -70,6 +74,7 @@ export interface EfficiencyChartSeries {
  * @property onRemoveModel - Removes all configurations for one model.
  * @property series - Prepared model series to render.
  * @property showAllPointLabels - Whether every visible point receives labels.
+ * @property showConfigurationDetails - Whether focused points show their configuration details; defaults to false.
  * @property showModelLines - Whether configurations are connected by model lines.
  * @property xAxisLabel - Visible x-axis label.
  * @property xAxisMaximum - Maximum x-axis domain value.
@@ -81,6 +86,8 @@ interface ModelEfficiencyChartProps {
     config: string;
     level: string;
     model: string;
+    harness?: string | null;
+    lineGroup?: string;
   }[];
   changelog?: BenchmarkChangelogData;
   updatedAt?: string | null;
@@ -98,6 +105,7 @@ interface ModelEfficiencyChartProps {
   onRemoveModel: (model: string) => void;
   series: readonly EfficiencyChartSeries[];
   showAllPointLabels: boolean;
+  showConfigurationDetails?: boolean;
   showModelLines: boolean;
   xAxisLabel: string;
   xAxisMaximum: number;
@@ -107,6 +115,9 @@ interface ModelEfficiencyChartProps {
 
 const SCORE_AXIS_MINIMUM_MAX = 80;
 const SCORE_TICK_STEP = 10;
+
+const getLineGroup = (point: EfficiencyChartPoint): string =>
+  point.lineGroup ?? point.model;
 
 const getScoreMaximum = (series: readonly EfficiencyChartSeries[]): number => {
   const highestScore = Math.max(
@@ -152,16 +163,20 @@ export const ModelEfficiencyChart = ({
   onRemoveModel,
   series,
   showAllPointLabels,
+  showConfigurationDetails = false,
   showModelLines,
   xAxisLabel,
   xAxisMaximum,
   xAxisTicks,
   yAxisLabel,
 }: ModelEfficiencyChartProps): ReactElement => {
-  const [activeModel, setActiveModel] = useState<string | null>(null);
+  const [activePoint, setActivePoint] = useState<EfficiencyChartPoint | null>(
+    null,
+  );
+  const activeModel = activePoint?.model ?? null;
   const handleFocusChange = useCallback(
     (point: { datum: EfficiencyChartPoint } | null): void => {
-      setActiveModel(point?.datum.model ?? null);
+      setActivePoint(point?.datum ?? null);
     },
     [],
   );
@@ -169,10 +184,10 @@ export const ModelEfficiencyChart = ({
     () =>
       createChartPointSvgRenderer<EfficiencyChartPoint>(
         (point) =>
-          `${point.model} · ${point.effort} effort · ${formatChartPercentage(point.score)} score · ${formatXAxisValue(point.xValue)}`,
+          `${point.model} · ${point.configurationLabel ?? `${point.effort} effort`} · ${formatChartPercentage(point.score)} score · ${formatXAxisValue(point.xValue)}`,
         (point) => ({
           config: point.config,
-          level: point.effort,
+          level: point.configurationLabel ?? point.effort,
           model: point.model,
         }),
       ),
@@ -193,7 +208,7 @@ export const ModelEfficiencyChart = ({
           id: "configurations",
           x: "xValue",
           y: "score",
-          z: "model",
+          z: getLineGroup,
           color: "model",
           key: "config",
           points: true,
@@ -203,7 +218,7 @@ export const ModelEfficiencyChart = ({
           id: "configurations",
           x: "xValue",
           y: "score",
-          z: "model",
+          z: getLineGroup,
           color: "model",
           key: "config",
           r: 4,
@@ -220,7 +235,7 @@ export const ModelEfficiencyChart = ({
             id: "focused-configurations",
             x: "xValue",
             y: "score",
-            z: "model",
+            z: getLineGroup,
             color: "model",
             key: "config",
             points: true,
@@ -230,7 +245,7 @@ export const ModelEfficiencyChart = ({
             id: "focused-configurations",
             x: "xValue",
             y: "score",
-            z: "model",
+            z: getLineGroup,
             color: "model",
             key: "config",
             r: 4,
@@ -244,7 +259,7 @@ export const ModelEfficiencyChart = ({
               id: "hovered-effort-label",
               x: "xValue",
               y: "score",
-              z: "model",
+              z: getLineGroup,
               text: (point) => point.effort.toUpperCase(),
               color: "model",
               key: (point) => `${point.config}-hovered-effort`,
@@ -261,7 +276,7 @@ export const ModelEfficiencyChart = ({
       id: "active-configuration-guide",
       x: "xValue",
       y: "score",
-      z: "model",
+      z: getLineGroup,
       key: "config",
       xRule: {
         stroke: (point) => getModelColor(point.model),
@@ -312,7 +327,7 @@ export const ModelEfficiencyChart = ({
               id: "model-labels",
               x: "xValue",
               y: "score",
-              z: "model",
+              z: getLineGroup,
               text: "model",
               color: "model",
               key: (point) => `${point.config}-model`,
@@ -326,7 +341,7 @@ export const ModelEfficiencyChart = ({
               id: "effort-labels",
               x: "xValue",
               y: "score",
-              z: "model",
+              z: getLineGroup,
               text: (point) => point.effort.toUpperCase(),
               color: "model",
               key: (point) => `${point.config}-effort`,
@@ -340,7 +355,7 @@ export const ModelEfficiencyChart = ({
               id: "focused-model-labels",
               x: "xValue",
               y: "score",
-              z: "model",
+              z: getLineGroup,
               text: "model",
               color: "model",
               key: (point) => `${point.config}-focused-model`,
@@ -355,7 +370,7 @@ export const ModelEfficiencyChart = ({
               id: "focused-effort-labels",
               x: "xValue",
               y: "score",
-              z: "model",
+              z: getLineGroup,
               text: (point) => point.effort.toUpperCase(),
               color: "model",
               key: (point) => `${point.config}-focused-effort`,
@@ -443,9 +458,21 @@ export const ModelEfficiencyChart = ({
       </div>
 
       <div className="bg-card relative min-w-0 overflow-hidden rounded-md border">
-        <div className="text-muted-foreground pointer-events-none absolute top-4 right-5 z-10 text-xs italic">
-          most efficient ←
-        </div>
+        {showConfigurationDetails ? (
+          <div className="text-muted-foreground pointer-events-none absolute inset-x-4 top-3 z-10 flex items-start justify-between gap-4 text-xs">
+            <div role="status">
+              {activePoint &&
+                `${activePoint.model} · ${activePoint.configurationLabel} · ${formatChartPercentage(activePoint.score)} · ${formatXAxisValue(activePoint.xValue)}`}
+            </div>
+            <span className="hidden shrink-0 italic sm:inline">
+              lower cost →
+            </span>
+          </div>
+        ) : (
+          <div className="text-muted-foreground pointer-events-none absolute top-4 right-5 z-10 text-xs italic">
+            most efficient ←
+          </div>
+        )}
         {series.length === 0 ? (
           <div className="text-muted-foreground flex h-110 items-center justify-center px-6 text-center text-sm">
             {emptyMessage}
@@ -457,6 +484,7 @@ export const ModelEfficiencyChart = ({
             onAddModel={onAddModel}
             onRemoveConfig={onRemoveConfig}
             onRemoveModel={onRemoveModel}
+            showConfigurationDetails={showConfigurationDetails}
           >
             <Chart
               ariaDescription={chartAriaDescription}

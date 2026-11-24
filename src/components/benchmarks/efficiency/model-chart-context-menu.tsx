@@ -55,11 +55,15 @@ interface ModelChartLineContextTarget {
  * @property config - Stable configuration identifier.
  * @property level - Reasoning-effort label.
  * @property model - Model identifier.
+ * @property harness - Optional harness label for the line menu.
+ * @property lineGroup - Optional line identity within the model.
  */
 interface ModelChartContextConfig {
   config: string;
   level: string;
   model: string;
+  harness?: string | null;
+  lineGroup?: string;
 }
 
 /**
@@ -71,6 +75,7 @@ interface ModelChartContextConfig {
  * @property onAddModel - Adds all configurations for one model.
  * @property onRemoveConfig - Removes one configuration.
  * @property onRemoveModel - Removes all configurations for one model.
+ * @property showConfigurationDetails - Uses configuration wording for harness-specific results; defaults to false.
  */
 interface ModelChartContextMenuProps {
   availableConfigs: readonly ModelChartContextConfig[];
@@ -79,6 +84,7 @@ interface ModelChartContextMenuProps {
   onAddModel: (model: string) => void;
   onRemoveConfig: (config: string) => void;
   onRemoveModel: (model: string) => void;
+  showConfigurationDetails?: boolean;
 }
 
 type ResolvedModelChartContextTarget =
@@ -268,14 +274,25 @@ export const ModelChartContextMenu = ({
   onAddModel,
   onRemoveConfig,
   onRemoveModel,
+  showConfigurationDetails = false,
 }: ModelChartContextMenuProps): ReactElement => {
   const [contextTarget, setContextTarget] =
     useState<ResolvedModelChartContextTarget | null>(null);
+  const lineConfig =
+    contextTarget?.kind === "line"
+      ? availableConfigs.find((config) =>
+          contextTarget.visibleConfigs.has(config.config),
+        )
+      : undefined;
+  const lineLabel = lineConfig?.harness
+    ? `${lineConfig.model} · ${lineConfig.harness}`
+    : contextTarget?.model;
   const missingConfigs =
     contextTarget?.kind === "line"
       ? availableConfigs.filter(
           (config) =>
             config.model === contextTarget.model &&
+            config.lineGroup === lineConfig?.lineGroup &&
             !contextTarget.visibleConfigs.has(config.config),
         )
       : [];
@@ -322,11 +339,8 @@ export const ModelChartContextMenu = ({
       <ContextMenuContent>
         {contextTarget === null ? null : contextTarget.kind === "line" ? (
           <ContextMenuGroup>
-            <ContextMenuLabel
-              className="max-w-72 truncate"
-              title={contextTarget.model}
-            >
-              {contextTarget.model}
+            <ContextMenuLabel className="max-w-72 truncate" title={lineLabel}>
+              {lineLabel}
             </ContextMenuLabel>
             {missingConfigs.map((config) => (
               <ContextMenuItem
@@ -334,13 +348,17 @@ export const ModelChartContextMenu = ({
                 onClick={() => onAddConfig(config.config)}
               >
                 <CirclePlusIcon />
-                Add {config.level} level
+                {showConfigurationDetails
+                  ? `Add ${config.level}`
+                  : `Add ${config.level} level`}
               </ContextMenuItem>
             ))}
             {missingConfigs.length > 0 ? (
               <ContextMenuItem onClick={() => onAddModel(contextTarget.model)}>
                 <ListPlusIcon />
-                Add model (all levels)
+                {showConfigurationDetails
+                  ? "Add model (all configurations)"
+                  : "Add model (all levels)"}
               </ContextMenuItem>
             ) : null}
             <ContextMenuItem
@@ -348,7 +366,9 @@ export const ModelChartContextMenu = ({
               variant="destructive"
             >
               <Trash2Icon />
-              Remove model (all levels)
+              {showConfigurationDetails
+                ? "Remove model (all configurations)"
+                : "Remove model (all levels)"}
             </ContextMenuItem>
           </ContextMenuGroup>
         ) : (
@@ -364,14 +384,18 @@ export const ModelChartContextMenu = ({
               variant="destructive"
             >
               <CircleMinusIcon />
-              Remove {contextTarget.level} level
+              {showConfigurationDetails
+                ? "Remove configuration"
+                : `Remove ${contextTarget.level} level`}
             </ContextMenuItem>
             <ContextMenuItem
               onClick={() => onRemoveModel(contextTarget.model)}
               variant="destructive"
             >
               <Trash2Icon />
-              Remove model (all levels)
+              {showConfigurationDetails
+                ? "Remove model (all configurations)"
+                : "Remove model (all levels)"}
             </ContextMenuItem>
           </ContextMenuGroup>
         )}
