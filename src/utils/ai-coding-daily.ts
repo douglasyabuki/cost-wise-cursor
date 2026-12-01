@@ -12,7 +12,7 @@ import {
 } from "@/utils/cost-leaderboard";
 
 /** Maximum published AI Coding Daily overall score in points. */
-export const AI_CODING_DAILY_MAXIMUM_SCORE = 90;
+export const AI_CODING_DAILY_MAXIMUM_SCORE = 100;
 
 /**
  * Parses the AI Coding Daily MCP leaderboard tool response.

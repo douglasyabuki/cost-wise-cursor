@@ -28,7 +28,7 @@ trials. Model, harness, and reasoning effort identify each configuration.
 
 [AI Coding Daily](https://aicodingdaily.com/leaderboard) publishes frequent
 coding evaluations. The app requests its public `query-leaderboard` MCP tool
-through a same-origin route. The ranking uses the published points out of 90.
+through a same-origin route. The ranking uses the published points out of 100.
 The chart uses the percentage of that maximum and the reported average API
 cost in USD per prompt.
 
