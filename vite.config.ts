@@ -16,11 +16,11 @@ export default defineConfig({
 
   server: {
     proxy: {
-      "/cursor-docs": {
-        target: "https://cursor.com",
+      "^/cursor-docs/docs/models-and-pricing\\.md$": {
+        target: "https://docs.grok.com",
         changeOrigin: true,
         secure: true,
-        rewrite: (requestPath) => requestPath.replace(/^\/cursor-docs/, ""),
+        rewrite: () => "/build/agents-window/models-and-pricing.md",
       },
 
       "/deep-swe": {

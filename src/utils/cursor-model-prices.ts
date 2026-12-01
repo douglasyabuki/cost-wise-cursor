@@ -23,7 +23,7 @@ interface PricingSection {
 
 const PRICING_SECTIONS: readonly PricingSection[] = [
   {
-    heading: /^#{2,3}\s+Cursor Models\s*$/i,
+    heading: /^#{2,3}\s+(?:Cursor Models|Included models)\s*$/i,
     label: "Cursor Models",
     usagePool: "cursor-models",
     fallbackProvider: "Cursor",
@@ -36,6 +36,8 @@ const PRICING_SECTIONS: readonly PricingSection[] = [
 ];
 
 const MAX_MODE_ONLY_NOTE_PATTERN = /^requires max mode\b/i;
+const PRICING_LIST_ITEM_PATTERN =
+  /^[-*+]\s+(?<model>.+)\s+\((?<provider>[^()]+)\):\s+input (?<input>\S+)\/M, cache write (?<cacheWrite>-|\S+\/M), cache read (?<cacheRead>-|\S+\/M), output (?<output>\S+)\/M$/i;
 
 /**
  * Determines whether the base model requires legacy Cursor Max Mode.
@@ -104,12 +106,62 @@ const getModelColumn = (
 };
 
 /**
- * Parses one Cursor model-pricing table.
+ * Parses a list of per-million token prices in a pricing section.
+ *
+ * @param lines - Pricing section contents, excluding the heading.
+ * @param start - Zero-based document index of the first line.
+ * @param section - Pricing-section definition.
+ * @returns Models parsed from the list.
+ */
+const parsePricingList = (
+  lines: readonly string[],
+  start: number,
+  section: PricingSection,
+): CursorModelPrice[] => {
+  const results: CursorModelPrice[] = [];
+
+  for (const [offset, line] of lines.entries()) {
+    const item = line.trim();
+    if (!/^[-*+]\s+/.test(item)) continue;
+
+    const index = start + offset;
+    const fields = item.match(PRICING_LIST_ITEM_PATTERN)?.groups;
+    if (!fields) {
+      throw new Error(`Unexpected pricing item on Markdown line ${index + 1}`);
+    }
+
+    const model = parseModelCell(fields.model.trim());
+
+    results.push({
+      model: model.name,
+      modelUrl: model.url,
+      provider: markdownText(fields.provider),
+      usagePool: section.usagePool,
+      inputPerMillion: parsePrice(fields.input, index),
+      cacheWritePerMillion: parseNullablePrice(
+        fields.cacheWrite.replace(/\/M$/i, ""),
+        index,
+      ),
+      cacheReadPerMillion: parseNullablePrice(
+        fields.cacheRead.replace(/\/M$/i, ""),
+        index,
+      ),
+      outputPerMillion: parsePrice(fields.output, index),
+      requiresLegacyMaxMode: false,
+      notes: null,
+    });
+  }
+
+  return results;
+};
+
+/**
+ * Parses one section of model prices, accepting Markdown tables and lists.
  *
  * @param lines - Cursor Markdown split into lines.
  * @param section - Pricing-section definition.
  * @returns Models parsed from the section.
- * @throws {Error} If the section or its table has an unexpected structure.
+ * @throws {Error} If the section or its pricing has an unexpected structure.
  */
 const parsePricingSection = (
   lines: readonly string[],
@@ -127,7 +179,16 @@ const parsePricingSection = (
   const tableStart = findTableStart(lines, sectionStart + 1, sectionEnd);
 
   if (tableStart === -1) {
-    throw new Error(`Missing "${section.label}" pricing table`);
+    const listStart = sectionStart + 1;
+    const results = parsePricingList(
+      lines.slice(listStart, sectionEnd),
+      listStart,
+      section,
+    );
+    if (!results.length) {
+      throw new Error(`Missing "${section.label}" pricing rows`);
+    }
+    return results;
   }
 
   const headers = splitTableRow(lines[tableStart]).map(normalizeHeader);
@@ -214,14 +275,13 @@ const parsePricingSection = (
 };
 
 /**
- * Extracts all model-pricing tables from Cursor's Markdown document.
+ * Extracts model prices from the included and third-party pricing sections.
  *
- * The parser reads both the Cursor Models and Other Models tables, validates
- * their expected columns, and converts their prices into structured records.
+ * Accepts the current Grok Build pricing lists and the earlier Cursor tables.
  *
- * @param markdown - Cursor's complete models-and-pricing Markdown.
+ * @param markdown - The complete models-and-pricing Markdown document.
  * @returns Models from both Cursor pricing pools.
- * @throws {Error} If a pricing section, table, column, row, or price does not
+ * @throws {Error} If a pricing section, column, row, or price does not
  * match the expected format.
  */
 export const parseCursorModelPrices = (

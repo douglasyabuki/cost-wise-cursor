@@ -8,10 +8,10 @@ const CURSOR_QUERY_ROOT = ["cursor"] as const;
 const CURSOR_MODEL_PRICES_URL = "/cursor-docs/docs/models-and-pricing.md";
 
 /**
- * Parses Cursor's model-pricing Markdown response.
+ * Parses the model-pricing Markdown response from the Grok Build docs.
  *
  * @param response - Successful HTTP response containing Markdown.
- * @returns Cursor model prices extracted from the Markdown table.
+ * @returns Cursor model prices extracted from the Markdown pricing sections.
  */
 const parseModelPricesResponse = async (
   response: Response,

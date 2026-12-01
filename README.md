@@ -99,9 +99,8 @@ the same metric.
 
 ### Cursor models and pricing
 
-[Cursor's Models & Pricing documentation](https://cursor.com/docs/models-and-pricing)
-describes the models available through Cursor, their token prices, usage pools,
-and relevant access notes.
+[Grok Build's Models & Pricing documentation](https://docs.grok.com/build/agents-window/models-and-pricing)
+is the current source for model availability and per-token pricing.
 
 Cost Wise Cursor uses this documentation for:
 
@@ -109,8 +108,8 @@ Cost Wise Cursor uses this documentation for:
 - Input-token prices per million tokens
 - Cache-write and cache-read prices per million tokens
 - Output-token prices per million tokens
-- Cursor Models and Other Models availability
-- Notes about legacy Max Mode and other pricing conditions
+- Included and third-party model availability
+- Legacy Max Mode notes when present in the source
 
 Cursor pricing is not a single flat model price. Input, cached input, cache
 writes, and output can have different rates. Cursor also separates some models
@@ -302,7 +301,7 @@ proxy routes:
 
 | Local route        | Upstream source                  |
 | ------------------ | -------------------------------- |
-| `/cursor-docs/*`   | `https://cursor.com/*`           |
+| `/cursor-docs/docs/models-and-pricing.md` | `https://docs.grok.com/build/agents-window/models-and-pricing.md` |
 | `/deep-swe/*`      | `https://deepswe.datacurve.ai/*` |
 | `/frontier-code/*` | `https://cognition.com/*`        |
 | `/ai-coding-daily/mcp/leaderboard` | `https://aicodingdaily.com/mcp/leaderboard` |
@@ -356,6 +355,6 @@ and pick the level of performance, cost, and agent usage that fits your work.
 All benchmark results and methodology belong to
 [Datacurve/DeepSWE](https://deepswe.datacurve.ai/). Model availability, pricing,
 and plan details belong to
-[Cursor](https://cursor.com/docs/models-and-pricing). Model names and trademarks
+[Grok Build](https://docs.grok.com/build/agents-window/models-and-pricing). Model names and trademarks
 belong to their respective owners. FrontierCode data and methodology belong to
 [Cognition](https://cognition.com/).
