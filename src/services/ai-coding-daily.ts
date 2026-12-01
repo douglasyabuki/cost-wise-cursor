@@ -3,7 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { parseAiCodingDailyLeaderboard } from "@/utils/ai-coding-daily";
 import { request } from "@/utils/api";
 
-const AI_CODING_DAILY_URL = "/ai-coding-daily/mcp/leaderboard";
+const AI_CODING_DAILY_URL = "/api/ai-coding-daily";
 
 /** Fetches AI Coding Daily results through the same-origin leaderboard route. */
 export const AiCodingDailyService = {
@@ -13,20 +13,11 @@ export const AiCodingDailyService = {
       queryKey: ["ai-coding-daily", "leaderboard"],
       queryFn: ({ signal }) =>
         request(AI_CODING_DAILY_URL, {
-          method: "POST",
           signal,
           timeoutMs: 15_000,
           headers: {
-            Accept: "application/json, text/event-stream",
-            "Content-Type": "application/json",
-            "MCP-Protocol-Version": "2025-06-18",
+            Accept: "application/json",
           },
-          body: JSON.stringify({
-            jsonrpc: "2.0",
-            id: 1,
-            method: "tools/call",
-            params: { name: "query-leaderboard", arguments: { limit: 200 } },
-          }),
           parse: async (response) =>
             parseAiCodingDailyLeaderboard(await response.json()),
         }),

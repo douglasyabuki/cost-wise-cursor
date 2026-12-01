@@ -27,8 +27,9 @@ trials. Model, harness, and reasoning effort identify each configuration.
 ### AI Coding Daily
 
 [AI Coding Daily](https://aicodingdaily.com/leaderboard) publishes frequent
-coding evaluations. The app requests its public `query-leaderboard` MCP tool
-through a same-origin route. The ranking uses the published points out of 100.
+coding evaluations. The browser reads the same-origin `/api/ai-coding-daily`
+endpoint. The server calls the public `query-leaderboard` MCP tool with a fixed
+query. The ranking uses the published points out of 100.
 The chart uses the percentage of that maximum and the reported average API
 cost in USD per prompt.
 
@@ -299,11 +300,14 @@ proxy routes:
 | `/cursor-docs/docs/models-and-pricing.md` | `https://docs.grok.com/build/agents-window/models-and-pricing.md` |
 | `/deep-swe/*`      | `https://deepswe.datacurve.ai/*` |
 | `/frontier-code/*` | `https://cognition.com/*`        |
-| `/ai-coding-daily/mcp/leaderboard` | `https://aicodingdaily.com/mcp/leaderboard` |
+| `/api/ai-coding-daily` | `https://aicodingdaily.com/mcp/leaderboard` via a Vercel Function |
 | `/ramp-swe-bench/results.csv.gz` | `https://labs.ramp.com/swebench/v2/data/v21/results.csv.gz` |
 | `/ramp-swe-bench/results.csv` | `https://labs.ramp.com/swebench/v2/data/v21/results.csv` |
 
 Harbor's Terminal-Bench endpoint supports direct cross-origin requests.
+
+Vite serves the AI Coding Daily endpoint locally with the same handler Vercel
+uses in production. The handler sends its own request to the public MCP tool.
 
 Vite's `server.proxy` only applies to the development server. A production
 deployment needs equivalent Vercel rewrites or serverless proxy endpoints.

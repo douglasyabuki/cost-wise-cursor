@@ -2,10 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/ai-coding-daily/mcp/leaderboard",
-      "destination": "https://aicodingdaily.com/mcp/leaderboard"
-    },
-    {
       "source": "/ramp-swe-bench/results.csv.gz",
       "destination": "https://labs.ramp.com/swebench/v2/data/v21/results.csv.gz"
     },

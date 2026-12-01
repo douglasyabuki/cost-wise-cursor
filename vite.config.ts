@@ -4,9 +4,27 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+import handleAiCodingDaily from "./api/ai-coding-daily.ts";
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: "ai-coding-daily-api",
+      configureServer(server) {
+        server.middlewares.use((request, response, next) => {
+          if (request.url?.split("?", 1)[0] !== "/api/ai-coding-daily") {
+            next();
+            return;
+          }
+
+          void handleAiCodingDaily(request, response);
+        });
+      },
+    },
+  ],
 
   resolve: {
     alias: {
@@ -35,12 +53,6 @@ export default defineConfig({
         changeOrigin: true,
         secure: true,
         rewrite: (requestPath) => requestPath.replace(/^\/frontier-code/, ""),
-      },
-
-      "^/ai-coding-daily/mcp/leaderboard$": {
-        target: "https://aicodingdaily.com",
-        changeOrigin: true,
-        rewrite: () => "/mcp/leaderboard",
       },
 
       "^/ramp-swe-bench/results\\.csv(?:\\.gz)?$": {
