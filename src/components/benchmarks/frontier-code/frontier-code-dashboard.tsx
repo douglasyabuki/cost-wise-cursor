@@ -22,6 +22,7 @@ import {
 } from "@/utils/cursor-model-match";
 import {
   compareFrontierCodeModelNames,
+  formatFrontierCodeSubset,
   getFrontierCodeReasoningEffortOrder,
   getFrontierCodeRows,
 } from "@/utils/frontier-code";
@@ -38,7 +39,7 @@ import {
  * @property cursorModelPrices - Optional Cursor model pricing records for availability matching.
  * @property leaderboard - Parsed FrontierCode leaderboard data.
  * @property version - Currently selected benchmark version.
- * @property subset - Currently selected task subset.
+ * @property subset - Preferred task subset, with Main used when it is unavailable.
  * @property onVersionChange - Called when the selected version changes.
  * @property onSubsetChange - Called when the selected subset changes.
  */
@@ -81,14 +82,10 @@ interface CursorFilterConfigs {
 const EMPTY_EXCLUDED_CONFIGS: ReadonlySet<string> = new Set();
 
 const VERSION_OPTIONS = [
+  { label: "v2.0", value: "v2.0" },
   { label: "v1.1", value: "v1.1" },
   { label: "v1", value: "v1" },
 ] as const satisfies readonly BenchmarkToggleFilterOption<FrontierCodeVersion>[];
-
-const SUBSET_OPTIONS = [
-  { label: "Main (100)", value: "main" },
-  { label: "Extended (150)", value: "extended" },
-] as const satisfies readonly BenchmarkToggleFilterOption<FrontierCodeSubset>[];
 
 /**
  * Groups FrontierCode configurations by model for the shared filter.
@@ -176,9 +173,13 @@ export const FrontierCodeDashboard = ({
   leaderboard,
   onSubsetChange,
   onVersionChange,
-  subset,
+  subset: preferredSubset,
   version,
 }: FrontierCodeDashboardProps): ReactElement => {
+  const { subsets } = leaderboard[version];
+  const subset =
+    subsets[preferredSubset] === undefined ? "main" : preferredSubset;
+  const mainSubsetLabel = formatFrontierCodeSubset("main", subsets.main);
   const rows = useMemo(
     () => getFrontierCodeRows(leaderboard, version, subset),
     [leaderboard, subset, version],
@@ -412,12 +413,24 @@ export const FrontierCodeDashboard = ({
           <span className="text-muted-foreground text-xs font-medium">
             Subset
           </span>
-          <BenchmarkToggleFilter
-            label="FrontierCode subset"
-            onChange={onSubsetChange}
-            options={SUBSET_OPTIONS}
-            value={subset}
-          />
+          {subsets.extended === undefined ? (
+            <span className="flex h-8 items-center text-sm">
+              {mainSubsetLabel}
+            </span>
+          ) : (
+            <BenchmarkToggleFilter
+              label="FrontierCode subset"
+              onChange={onSubsetChange}
+              options={[
+                { label: mainSubsetLabel, value: "main" },
+                {
+                  label: formatFrontierCodeSubset("extended", subsets.extended),
+                  value: "extended",
+                },
+              ]}
+              value={subset}
+            />
+          )}
         </div>
 
         <div className="ml-auto flex flex-wrap items-center gap-2">

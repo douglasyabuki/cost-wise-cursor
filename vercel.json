@@ -22,8 +22,16 @@
       "destination": "https://deepswe.datacurve.ai/changelog"
     },
     {
-      "source": "/frontier-code/data/frontiercode-leaderboard/data.json",
-      "destination": "https://cognition.com/data/frontiercode-leaderboard/data.json"
+      "source": "/frontier-code/data/frontier-code-2.0/data.json",
+      "destination": "https://cognition.com/data/frontier-code-2.0/data.json"
+    },
+    {
+      "source": "/frontier-code/data/frontier-code-1.1/data.json",
+      "destination": "https://cognition.com/data/frontier-code-1.1/data.json"
+    },
+    {
+      "source": "/frontier-code/data/frontier-code/data.json",
+      "destination": "https://cognition.com/data/frontier-code/data.json"
     },
     {
       "source": "/frontier-code/frontiercode",

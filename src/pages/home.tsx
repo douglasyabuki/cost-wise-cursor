@@ -164,16 +164,20 @@ export const HomePage = () => {
   const [benchmark, setBenchmark] = useState<BenchmarkId>("terminal-bench");
   const [deepSweVersion, setDeepSweVersion] = useState<DeepSweVersion>("v1.1");
   const [frontierCodeVersion, setFrontierCodeVersion] =
-    useState<FrontierCodeVersion>("v1.1");
+    useState<FrontierCodeVersion>("v2.0");
   const [frontierCodeSubset, setFrontierCodeSubset] =
     useState<FrontierCodeSubset>("main");
 
   const deepSweQuery = useQuery(DeepSweService.getLeaderboard(deepSweVersion));
   const deepSweChangelogQuery = useQuery(DeepSweService.getChangelog());
-  const frontierCodeQuery = useQuery(FrontierCodeService.getLeaderboard());
-  const frontierCodeChangelogQuery = useQuery(
-    FrontierCodeService.getChangelog(),
-  );
+  const frontierCodeQuery = useQuery({
+    ...FrontierCodeService.getLeaderboard(),
+    enabled: benchmark === "frontier-code",
+  });
+  const frontierCodeChangelogQuery = useQuery({
+    ...FrontierCodeService.getChangelog(),
+    enabled: benchmark === "frontier-code",
+  });
   const cursorQuery = useQuery(CursorService.getModelPrices());
   const terminalBenchQuery = useQuery({
     ...TerminalBenchService.getLeaderboard(),

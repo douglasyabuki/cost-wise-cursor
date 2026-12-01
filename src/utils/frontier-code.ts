@@ -9,13 +9,6 @@ import type {
 } from "@/types-and-constants/frontier-code";
 import { getReasoningEffortOrder } from "@/utils/model-efficiency";
 
-const FRONTIER_CODE_VERSION_KEY: Readonly<
-  Record<FrontierCodeVersion, "v1" | "v1_1">
-> = {
-  v1: "v1",
-  "v1.1": "v1_1",
-};
-
 const FRONTIER_CODE_CHANGELOG_DATE_PATTERN =
   /^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}$/i;
 
@@ -146,7 +139,10 @@ const isFrontierCodeResult = (value: unknown): value is FrontierCodeResult =>
   isRecord(value) &&
   isFiniteNumber(value.correct) &&
   isFiniteNumber(value.new_score) &&
-  isFiniteNumber(value.cost) &&
+  (value.cost === null || isFiniteNumber(value.cost)) &&
+  (value.tokens === undefined ||
+    value.tokens === null ||
+    isFiniteNumber(value.tokens)) &&
   (value.flagged_rate === undefined ||
     value.flagged_rate === null ||
     isFiniteNumber(value.flagged_rate));
@@ -155,10 +151,12 @@ const isFrontierCodeResult = (value: unknown): value is FrontierCodeResult =>
  * Validates one FrontierCode version payload.
  *
  * @param value - Value to inspect.
+ * @param version - Benchmark version that determines required subsets.
  * @returns Whether the value has the minimum version structure.
  */
 const isFrontierCodeVersionData = (
   value: unknown,
+  version: FrontierCodeVersion,
 ): value is FrontierCodeVersionData => {
   if (!isRecord(value)) return false;
 
@@ -179,7 +177,8 @@ const isFrontierCodeVersionData = (
     ) ||
     !isRecord(value.subsets) ||
     !isFiniteNumber(value.subsets.main) ||
-    !isFiniteNumber(value.subsets.extended) ||
+    ((version !== "v2.0" || value.subsets.extended !== undefined) &&
+      !isFiniteNumber(value.subsets.extended)) ||
     !isRecord(value.data)
   ) {
     return false;
@@ -189,6 +188,7 @@ const isFrontierCodeVersionData = (
   const harness = value.harness as Record<string, unknown>;
   const efforts = value.efforts as Record<string, unknown>;
   const data = value.data as Record<string, unknown>;
+  const hasExtended = value.subsets.extended !== undefined;
 
   return models.every((model) => {
     const modelData = data[model];
@@ -204,7 +204,7 @@ const isFrontierCodeVersionData = (
         return (
           isRecord(effortData) &&
           isFrontierCodeResult(effortData.main) &&
-          isFrontierCodeResult(effortData.extended)
+          (!hasExtended || isFrontierCodeResult(effortData.extended))
         );
       })
     );
@@ -212,27 +212,26 @@ const isFrontierCodeVersionData = (
 };
 
 /**
- * Parses and validates the complete FrontierCode response.
+ * Unwraps and validates a version-specific FrontierCode response.
  *
  * @param value - Decoded JSON payload returned by Cognition.
- * @returns Validated FrontierCode data for both versions.
+ * @param version - Benchmark version requested from Cognition.
+ * @returns Validated leaderboard data for the requested version.
  * @throws {Error} When the payload is missing a required structure.
  */
-export const parseFrontierCodeLeaderboard = (
+export const parseFrontierCodeVersionData = (
   value: unknown,
-): FrontierCodeLeaderboard => {
-  if (
-    !isRecord(value) ||
-    !isFrontierCodeVersionData(value.v1) ||
-    !isFrontierCodeVersionData(value.v1_1)
-  ) {
-    throw new Error("FrontierCode returned an invalid leaderboard response");
+  version: FrontierCodeVersion,
+): FrontierCodeVersionData => {
+  const data = version === "v1.1" && isRecord(value) ? value.v1_1 : value;
+
+  if (!isFrontierCodeVersionData(data, version)) {
+    throw new Error(
+      `FrontierCode ${version} returned an invalid leaderboard response`,
+    );
   }
 
-  return {
-    v1: value.v1,
-    v1_1: value.v1_1,
-  };
+  return data;
 };
 
 /**
@@ -309,18 +308,6 @@ export const parseFrontierCodeChangelog = (
 };
 
 /**
- * Returns the raw data for a user-facing FrontierCode version label.
- *
- * @param leaderboard - Complete FrontierCode response.
- * @param version - Selected version label.
- * @returns Raw data for the selected version.
- */
-export const getFrontierCodeVersionData = (
-  leaderboard: FrontierCodeLeaderboard,
-  version: FrontierCodeVersion,
-): FrontierCodeVersionData => leaderboard[FRONTIER_CODE_VERSION_KEY[version]];
-
-/**
  * Creates a stable identifier for a model and reasoning-effort configuration.
  *
  * @param model - FrontierCode model name.
@@ -345,7 +332,7 @@ export const getFrontierCodeRows = (
   version: FrontierCodeVersion,
   subset: FrontierCodeSubset,
 ): FrontierCodeLeaderboardRow[] => {
-  const versionData = getFrontierCodeVersionData(leaderboard, version);
+  const versionData = leaderboard[version];
 
   return versionData.models.flatMap((model) => {
     const modelData = versionData.data[model];
@@ -415,11 +402,11 @@ export const formatFrontierCodePassRate = (value: number): string =>
 /**
  * Formats a FrontierCode benchmark cost in US dollars.
  *
- * @param value - Benchmark cost.
- * @returns Dollar value with two decimal places.
+ * @param value - Benchmark cost or `null` when unavailable.
+ * @returns Dollar value with two decimal places, or an em dash for missing cost.
  */
-export const formatFrontierCodeCost = (value: number): string =>
-  `$${value.toFixed(2)}`;
+export const formatFrontierCodeCost = (value: number | null): string =>
+  value === null ? "—" : `$${value.toFixed(2)}`;
 
 /**
  * Calculates FrontierCode score percentage points per benchmark dollar.
@@ -430,7 +417,7 @@ export const formatFrontierCodeCost = (value: number): string =>
 export const getFrontierCodeCostEfficiency = (
   row: FrontierCodeLeaderboardRow,
 ): number | null =>
-  Number.isFinite(row.cost) && row.cost > 0
+  row.cost !== null && Number.isFinite(row.cost) && row.cost > 0
     ? (row.score * 100) / row.cost
     : null;
 
@@ -448,7 +435,10 @@ export const formatFrontierCodeCostEfficiency = (
  * Formats a selected FrontierCode subset for UI copy.
  *
  * @param subset - Selected subset.
+ * @param taskCount - Number of tasks reported for this version and subset.
  * @returns Human-readable subset label.
  */
-export const formatFrontierCodeSubset = (subset: FrontierCodeSubset): string =>
-  subset === "main" ? "Main (100)" : "Extended (150)";
+export const formatFrontierCodeSubset = (
+  subset: FrontierCodeSubset,
+  taskCount: number,
+): string => `${subset === "main" ? "Main" : "Extended"} (${taskCount})`;

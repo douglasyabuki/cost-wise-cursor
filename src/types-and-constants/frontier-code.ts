@@ -1,7 +1,7 @@
 /**
  * Supported FrontierCode benchmark versions.
  */
-export type FrontierCodeVersion = "v1.1" | "v1";
+export type FrontierCodeVersion = "v2.0" | "v1.1" | "v1";
 
 /**
  * Supported FrontierCode task subsets.
@@ -14,8 +14,8 @@ export type FrontierCodeSubset = "main" | "extended";
 export interface FrontierCodeResult {
   correct: number;
   new_score: number;
-  cost: number;
-  tokens?: number;
+  cost: number | null;
+  tokens?: number | null;
   flagged_rate?: number | null;
 }
 
@@ -26,7 +26,7 @@ export interface FrontierCodeVersionData {
   models: readonly string[];
   harness: Readonly<Record<string, string>>;
   efforts: Readonly<Record<string, readonly string[]>>;
-  subsets: Readonly<Record<FrontierCodeSubset, number>>;
+  subsets: Readonly<{ main: number; extended?: number }>;
   data: Readonly<
     Record<
       string,
@@ -36,12 +36,11 @@ export interface FrontierCodeVersionData {
 }
 
 /**
- * Complete FrontierCode response containing both supported versions.
+ * Validated FrontierCode data indexed by benchmark version.
  */
-export interface FrontierCodeLeaderboard {
-  v1: FrontierCodeVersionData;
-  v1_1: FrontierCodeVersionData;
-}
+export type FrontierCodeLeaderboard = Readonly<
+  Record<FrontierCodeVersion, FrontierCodeVersionData>
+>;
 
 /**
  * Flattened FrontierCode configuration used by charts and filters.
@@ -53,7 +52,7 @@ export interface FrontierCodeLeaderboardRow {
   config: string;
   score: number;
   pass_rate: number;
-  cost: number;
+  cost: number | null;
   flagged_rate: number | null;
 }
 

@@ -66,23 +66,18 @@ Leaderboard data:
 
 ### FrontierCode
 
-[FrontierCode](https://cognition.com/) is Cognition's coding-agent benchmark.
-Cost Wise Cursor loads its official leaderboard document from:
+[FrontierCode](https://cognition.com/frontiercode) is Cognition's coding-agent
+benchmark. Cost Wise Cursor loads three published leaderboard documents:
 
-- [FrontierCode leaderboard JSON](https://cognition.com/data/frontiercode-leaderboard/data.json)
+- [FrontierCode 2.0 leaderboard JSON](https://cognition.com/data/frontier-code-2.0/data.json)
+- [FrontierCode 1.1 leaderboard JSON](https://cognition.com/data/frontier-code-1.1/data.json)
+- [FrontierCode 1.0 leaderboard JSON](https://cognition.com/data/frontier-code/data.json)
 
-The app requests this document through the same-origin browser route
-`/frontier-code/data/frontiercode-leaderboard/data.json`. In development,
-`vite.config.ts` proxies `/frontier-code/*` to `https://cognition.com/*`. In
-production, `vercel.json` rewrites the same browser-facing path to
-`https://cognition.com/data/frontiercode-leaderboard/data.json`. The service
-always uses the local route and never fetches Cognition directly from the
-browser.
-
-The FrontierCode dashboard fetches both `v1.1` and `v1` once, then selects the
-version and subset locally. Its controls include `Main (100)` and
-`Extended (150)`, plus Best or All effort levels. Ranking order is controlled
-through the sortable table headers.
+The app requests the documents in parallel through same-origin
+`/frontier-code/data/…` routes. The dashboard defaults to `v2.0`, which reports
+`Main (132)`. The archived `v1.1` and `v1` versions offer `Main (100)` and
+`Extended (150)`. Version and subset selection use the cached data. The ranking
+offers Best or All effort levels and sortable column headers.
 
 FrontierCode fields are mapped as follows:
 
@@ -90,7 +85,7 @@ FrontierCode fields are mapped as follows:
 | ------------------ | --------------------- |
 | `new_score`        | FrontierCode score    |
 | `correct`          | Pass rate             |
-| `cost`             | Benchmark cost in USD |
+| `cost`             | Benchmark cost in USD when reported |
 | `flagged_rate`     | Optional flagged rate |
 
 FrontierCode scores and DeepSWE Pass@1 scores are different benchmark
@@ -149,8 +144,8 @@ filters, source status, comparison chart, and ranking. Changing a version,
 subset, model, or configuration updates both visualizations for that benchmark.
 Results without reported cost remain eligible for the ranking.
 
-DeepSWE has `v1` and `v1.1` version controls. FrontierCode has the same version
-controls plus `Main (100)` and `Extended (150)` subset controls.
+DeepSWE has `v1` and `v1.1` version controls. FrontierCode adds `v2.0` and
+shows a subset control for `v1` and `v1.1`.
 
 The configuration menu supports individual models and reasoning-effort levels,
 plus these Cursor-specific presets:
@@ -313,10 +308,9 @@ Harbor's Terminal-Bench endpoint supports direct cross-origin requests.
 Vite's `server.proxy` only applies to the development server. A production
 deployment needs equivalent Vercel rewrites or serverless proxy endpoints.
 
-The Vite development proxy for FrontierCode maps `/frontier-code` to
-`https://cognition.com` and strips the local prefix. The Vercel production
-rewrite maps `/frontier-code/data/frontiercode-leaderboard/data.json` to
-`https://cognition.com/data/frontiercode-leaderboard/data.json`.
+The Vite development proxy strips the local `/frontier-code` prefix and forwards
+the request to `https://cognition.com`. Vercel rewrites the three leaderboard
+routes and the changelog page route to their corresponding Cognition URLs.
 
 Keep the browser-facing paths stable so the service layer works in both local
 development and production.
