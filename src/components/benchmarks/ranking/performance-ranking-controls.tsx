@@ -3,7 +3,6 @@ import { type ReactElement } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { cn } from "@/lib/utils";
 import type { PerformanceRankingMode } from "@/types-and-constants/performance-ranking";
 
 /** Shared Best/All options for performance-ranking tables. */
@@ -87,25 +86,25 @@ interface SortableHeaderColumn {
 /**
  * Properties for a sortable performance-ranking header.
  *
- * @property align - Header alignment controlling button placement; defaults to `"left"`.
  * @property column - TanStack column sorting API.
+ * @property compact - Sizes the column to its content in the ranking table; defaults to false.
  * @property label - Human-readable column name used in the label and announcement.
  */
 interface SortableHeaderProps {
-  align?: "left" | "right";
   column: SortableHeaderColumn;
+  compact?: boolean;
   label: string;
 }
 
 /**
  * Renders a sortable table header with an accessible sort announcement.
  *
- * @param props - Column sorting API, label, and optional alignment.
+ * @param props - Column sorting API, label, and optional compact sizing.
  * @returns A button that advances the column's sort direction.
  */
 export const SortableHeader = ({
-  align = "left",
   column,
+  compact = false,
   label,
 }: SortableHeaderProps): ReactElement => {
   const direction = column.getIsSorted();
@@ -120,14 +119,15 @@ export const SortableHeader = ({
   return (
     <Button
       aria-label={`Sort ${label} ${nextDirection === "desc" ? "descending" : "ascending"}`}
-      className={cn("h-8 px-2", align === "right" && "ml-auto")}
+      className="h-8 px-2"
+      data-compact-column={compact ? "" : undefined}
       onClick={() => column.toggleSorting()}
       size="sm"
       type="button"
       variant="ghost"
     >
       {label}
-      <SortIcon data-icon="inline-end" />
+      <SortIcon aria-hidden="true" data-icon="inline-end" />
     </Button>
   );
 };

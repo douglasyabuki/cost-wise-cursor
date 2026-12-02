@@ -123,7 +123,7 @@ export const CostLeaderboardRanking = ({
         columnHelper.accessor((row) => row.cost ?? undefined, {
           id: "cost",
           header: ({ column }) => (
-            <SortableHeader align="right" column={column} label={costLabel} />
+            <SortableHeader column={column} compact label={costLabel} />
           ),
           sortDescFirst: false,
           sortUndefined: "last",
@@ -153,11 +153,7 @@ export const CostLeaderboardRanking = ({
           ? [
               columnHelper.accessor("attempts", {
                 header: ({ column }) => (
-                  <SortableHeader
-                    align="right"
-                    column={column}
-                    label={sampleLabel}
-                  />
+                  <SortableHeader column={column} compact label={sampleLabel} />
                 ),
                 sortDescFirst: true,
                 sortUndefined: "last",

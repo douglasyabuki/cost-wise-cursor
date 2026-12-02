@@ -195,7 +195,7 @@ export const FrontierCodePerformanceRanking = ({
         columnHelper.accessor("pass_rate", {
           id: "passRate",
           header: ({ column }) => (
-            <SortableHeader align="right" column={column} label="Pass rate" />
+            <SortableHeader column={column} compact label="Pass rate" />
           ),
           sortDescFirst: true,
           cell: ({ row }) => (
@@ -212,7 +212,7 @@ export const FrontierCodePerformanceRanking = ({
           {
             id: "cost",
             header: ({ column }) => (
-              <SortableHeader align="right" column={column} label="Avg cost" />
+              <SortableHeader column={column} compact label="Avg cost" />
             ),
             sortDescFirst: true,
             sortUndefined: "last",
@@ -228,11 +228,7 @@ export const FrontierCodePerformanceRanking = ({
           {
             id: "efficiency",
             header: ({ column }) => (
-              <SortableHeader
-                align="right"
-                column={column}
-                label="Cost efficiency"
-              />
+              <SortableHeader column={column} compact label="Cost efficiency" />
             ),
             sortDescFirst: true,
             sortUndefined: "last",
@@ -247,11 +243,11 @@ export const FrontierCodePerformanceRanking = ({
         ),
         columnHelper.accessor("harness", {
           header: ({ column }) => (
-            <SortableHeader align="right" column={column} label="Harness" />
+            <SortableHeader column={column} label="Harness" />
           ),
           sortDescFirst: false,
           cell: ({ row }) => (
-            <span className="block max-w-40 truncate text-right">
+            <span className="block max-w-40 truncate">
               {row.original.harness}
             </span>
           ),
@@ -264,7 +260,7 @@ export const FrontierCodePerformanceRanking = ({
           {
             id: "flagged",
             header: ({ column }) => (
-              <SortableHeader align="right" column={column} label="Flagged" />
+              <SortableHeader column={column} compact label="Flagged" />
             ),
             sortDescFirst: true,
             sortUndefined: "last",

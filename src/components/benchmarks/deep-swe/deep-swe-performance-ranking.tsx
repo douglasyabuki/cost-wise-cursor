@@ -239,7 +239,7 @@ export const DeepSwePerformanceRanking = ({
           {
             id: "cost",
             header: ({ column }) => (
-              <SortableHeader align="right" column={column} label="Avg cost" />
+              <SortableHeader column={column} compact label="Avg cost" />
             ),
             sortDescFirst: true,
             sortUndefined: "last",
@@ -253,7 +253,7 @@ export const DeepSwePerformanceRanking = ({
         columnHelper.accessor((row) => getCostEfficiency(row) ?? undefined, {
           id: "efficiency",
           header: ({ column }) => (
-            <SortableHeader align="right" column={column} label="Efficiency" />
+            <SortableHeader column={column} compact label="Efficiency" />
           ),
           sortDescFirst: true,
           sortUndefined: "last",
@@ -272,7 +272,7 @@ export const DeepSwePerformanceRanking = ({
           {
             id: "outputTokens",
             header: ({ column }) => (
-              <SortableHeader align="right" column={column} label="Out tok" />
+              <SortableHeader column={column} compact label="Out tok" />
             ),
             sortDescFirst: true,
             sortUndefined: "last",
@@ -292,7 +292,7 @@ export const DeepSwePerformanceRanking = ({
           {
             id: "steps",
             header: ({ column }) => (
-              <SortableHeader align="right" column={column} label="Steps" />
+              <SortableHeader column={column} compact label="Steps" />
             ),
             sortDescFirst: true,
             sortUndefined: "last",

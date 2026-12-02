@@ -92,7 +92,7 @@ export const PerformanceRankingTable = <
   const tableRows = table.getRowModel().rows;
 
   return (
-    <div className="border-border bg-card rounded-md border">
+    <div className="border-border bg-card rounded-md border [&_:is(th,td)]:px-2.5">
       <Table aria-labelledby={ariaLabelledBy} className={tableClassName}>
         <TableCaption className="sr-only">{caption}</TableCaption>
         <TableHeader>
@@ -101,6 +101,7 @@ export const PerformanceRankingTable = <
               {headerGroup.headers.map((header) => (
                 <TableHead
                   aria-sort={getAriaSort(header.column.getIsSorted())}
+                  className="has-data-[compact-column]:w-px"
                   key={header.id}
                 >
                   {header.isPlaceholder ? null : (
