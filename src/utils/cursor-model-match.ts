@@ -219,3 +219,23 @@ export const matchLeaderboardRows = <Row extends { model: string }, T>(
     cursorMatch: matchesByModel.get(row.model) ?? null,
   }));
 };
+
+/**
+ * Prepares the Cursor models preset from benchmark rows with catalog matches.
+ * @param rows - Benchmark configurations enriched by `matchLeaderboardRows`.
+ * @returns Matched configuration IDs and the number of distinct matched models.
+ */
+export const getCursorFilterConfigs = (
+  rows: readonly CursorMatchedRow<{ config: string; model: string }, unknown>[],
+) => {
+  const cursorConfigs = new Set<string>();
+  const cursorModels = new Set<string>();
+
+  for (const row of rows) {
+    if (!row.cursorMatch) continue;
+    cursorConfigs.add(row.config);
+    cursorModels.add(row.model);
+  }
+
+  return { cursorConfigs, cursorMatchedCount: cursorModels.size };
+};

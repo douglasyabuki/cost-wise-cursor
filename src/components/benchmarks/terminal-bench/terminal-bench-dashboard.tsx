@@ -14,11 +14,10 @@ export const TerminalBenchDashboard = (
   <CostLeaderboardDashboard
     {...props}
     costLabel="Avg. cost per trial"
-    description="Accuracy across published trials. Average cost is the reported total in USD divided by the number of trials."
+    description="Accuracy is the share of trials that pass automated checks across 66 command-line tasks. Cost is total reported USD divided by trial count."
     id="terminal-bench"
     name="Terminal-Bench 4.1"
     sampleLabel="Trials"
     scoreLabel="Accuracy"
-    sourceUrl="https://www.tbench.ai/"
   />
 );

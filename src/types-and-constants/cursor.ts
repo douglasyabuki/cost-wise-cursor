@@ -8,9 +8,4 @@ export interface CursorModelPrice {
   cacheWritePerMillion: number | null;
   cacheReadPerMillion: number | null;
   outputPerMillion: number;
-  notes: string | null;
-  /**
-   * Whether this base model requires Max Mode on legacy request-based plans.
-   */
-  requiresLegacyMaxMode: boolean;
 }

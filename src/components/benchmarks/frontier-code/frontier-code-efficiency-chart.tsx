@@ -1,6 +1,5 @@
 import { type ReactElement, useMemo } from "react";
 
-import type { BenchmarkChangelog as BenchmarkChangelogData } from "@/components/benchmarks/benchmark-changelog";
 import {
   type EfficiencyChartPoint,
   type EfficiencyChartSeries,
@@ -18,7 +17,6 @@ import { getModelColor } from "@/utils/model-colors";
  * Properties for the FrontierCode score-versus-cost chart.
  *
  * @property availableRows - All matched configurations available for the active benchmark selection.
- * @property changelog - Optional complete benchmark changelog.
  * @property onAddConfig - Adds one configuration to the selected set.
  * @property onAddModel - Adds every configuration for one model.
  * @property onRemoveConfig - Removes one configuration from the selected set.
@@ -29,7 +27,6 @@ import { getModelColor } from "@/utils/model-colors";
  */
 export interface FrontierCodeEfficiencyChartProps {
   availableRows: readonly FrontierCodeLeaderboardRow[];
-  changelog?: BenchmarkChangelogData;
   onAddConfig: (config: string) => void;
   onAddModel: (model: string) => void;
   onRemoveConfig: (config: string) => void;
@@ -121,7 +118,6 @@ const getCostAxis = (
  */
 export const FrontierCodeEfficiencyChart = ({
   availableRows,
-  changelog,
   onAddConfig,
   onAddModel,
   onRemoveConfig,
@@ -141,19 +137,20 @@ export const FrontierCodeEfficiencyChart = ({
     [availableRows],
   );
   const costAxis = useMemo(() => getCostAxis(series), [series]);
+  const description =
+    "Tests and weighted rubrics grade whether patches for maintainer-designed tasks are ready to merge. Missing a required criterion scores zero. Cost is mean USD per attempt at published API rates.";
 
   return (
     <ModelEfficiencyChart
       availableConfigs={availableConfigs}
-      changelog={changelog}
-      chartAriaDescription="Higher scores and lower benchmark costs indicate stronger value."
+      chartAriaDescription={description}
       chartAriaLabel="FrontierCode score by benchmark cost"
       emptyMessage="No data is available for the selected configurations."
       formatXAxisTick={formatCostAxisTick}
       formatXAxisValue={formatFrontierCodeCost}
       heading="Score versus benchmark cost"
       headingId="frontier-code-comparison-title"
-      metricDescription="Higher scores and lower costs indicate stronger value."
+      metricDescription={description}
       onAddConfig={onAddConfig}
       onAddModel={onAddModel}
       onRemoveConfig={onRemoveConfig}

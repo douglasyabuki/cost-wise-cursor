@@ -9,7 +9,6 @@ such as:
 - Which high-performing models are available in Cursor?
 - How does each model perform across benchmark versions and reasoning efforts?
 - How does performance change with reasoning effort?
-- Which Cursor models require Max Mode on legacy plans?
 - Which models provide the best balance of score and benchmark resource use?
 
 Cost Wise Cursor is an independent comparison tool. It is not affiliated with Cursor,
@@ -20,24 +19,27 @@ Datacurve, or any model provider.
 ### Terminal-Bench 4.1
 
 [Terminal-Bench](https://www.tbench.ai/) is the default dashboard. It loads
-Harbor's public Terminal-Bench 4.1 leaderboard directly from the browser and
-plots published accuracy against reported total USD divided by the number of
-trials. Model, harness, and reasoning effort identify each configuration.
+Harbor's public leaderboard directly from the browser. Accuracy is the share of
+trials that pass automated checks across 66 command-line tasks. Cost is reported
+total USD divided by the number of trials. Model, harness, and reasoning effort
+identify each configuration. [Terminal-Bench 4.1 release notes](https://github.com/harbor-framework/terminal-bench/releases/tag/v4.1.0)
 
 ### AI Coding Daily
 
 [AI Coding Daily](https://aicodingdaily.com/leaderboard) publishes frequent
 coding evaluations. The browser reads the same-origin `/api/ai-coding-daily`
 endpoint. The server calls the public `query-leaderboard` MCP tool with a fixed
-query. The ranking uses the published points out of 100.
+query. The ranking uses published points out of 100 from repeated coding tasks
+graded with hidden tests and rubrics, with deductions for inconsistent results.
 The chart uses the percentage of that maximum and the reported average API
-cost in USD per prompt.
+cost in USD per prompt. [AI Coding Daily methodology](https://aicodingdaily.com/article/llm-coding-leaderboard-my-methodology-and-scoring-formulas)
 
 ### Ramp SWE-Bench
 
 [Ramp SWE-Bench](https://labs.ramp.com/swebench) publishes native-harness
-results for real engineering tasks. The app loads the v2.1 data export, using
-gzip when supported, and aggregates outcomes by model, effort, and harness.
+results for real Ramp backend tasks. Model judges compare agent patches with
+engineer-reviewed changes merged at Ramp. The app loads the v2.1 data export,
+using gzip when supported, and aggregates outcomes by model, effort, and harness.
 The score uses resolved tasks divided by completed tasks, including failures.
 Average API-equivalent cost uses the completed tasks with a reported price.
 
@@ -56,9 +58,9 @@ Cost Wise Cursor uses the DeepSWE leaderboard data for:
 - Model configurations and reasoning-effort levels
 - Benchmark versions such as `v1` and `v1.1`
 
-DeepSWE runs models through a common agent harness so its results are useful for
-relative comparisons. The reported task cost is specific to the benchmark and
-should not be treated as a forecast of the cost of every Cursor request.
+DeepSWE uses the same mini-swe-agent harness for every model. Behavioral tests
+determine whether an attempt passes. The reported task cost is specific to the
+benchmark. [DeepSWE methodology](https://deepswe.datacurve.ai/blog/deepswe)
 
 Leaderboard data:
 
@@ -67,8 +69,10 @@ Leaderboard data:
 
 ### FrontierCode
 
-[FrontierCode](https://cognition.com/frontiercode) is Cognition's coding-agent
-benchmark. Cost Wise Cursor loads three published leaderboard documents:
+[FrontierCode](https://cognition.com/frontiercode) grades patches for
+maintainer-designed tasks using tests and a weighted mergeability rubric.
+Missing a blocking criterion earns zero. Cost Wise Cursor loads three published
+leaderboard documents:
 
 - [FrontierCode 2.0 leaderboard JSON](https://cognition.com/data/frontier-code-2.0/data.json)
 - [FrontierCode 1.1 leaderboard JSON](https://cognition.com/data/frontier-code-1.1/data.json)
@@ -105,7 +109,6 @@ Cost Wise Cursor uses this documentation for:
 - Cache-write and cache-read prices per million tokens
 - Output-token prices per million tokens
 - Included and third-party model availability
-- Legacy Max Mode notes when present in the source
 
 Cursor pricing is not a single flat model price. Input, cached input, cache
 writes, and output can have different rates. Cursor also separates some models
@@ -148,16 +151,9 @@ Results without reported cost remain eligible for the ranking.
 DeepSWE has `v1` and `v1.1` version controls. FrontierCode adds `v2.0` and
 shows a subset control for `v1` and `v1.1`.
 
-The configuration menu supports individual models and reasoning-effort levels,
-plus these Cursor-specific presets:
-
-- **Cursor models** — matched models whose base configuration is not marked as
-  requiring legacy Max Mode.
-- **Cursor models [MAX included]** — all matched Cursor models, including models
-  marked as requiring legacy Max Mode.
-
-These filters reflect notes parsed from Cursor's documentation. They do not
-inspect your Cursor account, plan, or local settings.
+The configuration menu supports individual models and reasoning-effort levels.
+The **Cursor models** preset selects all configurations for models matched to
+the catalog.
 
 ### DeepSWE efficiency chart
 
@@ -336,8 +332,6 @@ development and production.
   as the cost DeepSWE observed during its benchmark runs.
 - FrontierCode score and pass-rate values come from Cognition's published
   benchmark data and can change when the upstream document changes.
-- Max Mode labels are informational. Always check the current Cursor docs and
-  your account settings before assuming a model or mode is available.
 
 The UI reports each data source independently. If one source fails, the status
 control identifies it and allows a separate retry.

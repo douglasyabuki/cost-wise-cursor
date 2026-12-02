@@ -11,6 +11,7 @@ import {
 import { useState } from "react";
 
 import { AiCodingDailyDashboard } from "@/components/benchmarks/ai-coding-daily/ai-coding-daily-dashboard";
+import { BenchmarkSource } from "@/components/benchmarks/benchmark-source";
 import { DeepSweDashboard } from "@/components/benchmarks/deep-swe/deep-swe-dashboard";
 import { FrontierCodeDashboard } from "@/components/benchmarks/frontier-code/frontier-code-dashboard";
 import { RampSweBenchDashboard } from "@/components/benchmarks/ramp-swe-bench/ramp-swe-bench-dashboard";
@@ -44,6 +45,11 @@ const benchmarkOptions = [
     label: "Terminal-Bench 4.1",
     description:
       "Real-world terminal tasks scored by how often agents complete them.",
+    sourceUrl: "https://www.tbench.ai/?version=4.1",
+    historyLink: {
+      href: "https://github.com/harbor-framework/terminal-bench/releases",
+      label: "Release notes",
+    },
     icon: SquareTerminalIcon,
     Dashboard: TerminalBenchDashboard,
   },
@@ -52,6 +58,11 @@ const benchmarkOptions = [
     label: "DeepSWE",
     description:
       "Original, long-horizon engineering tasks across diverse repositories, verified by software behavior.",
+    sourceUrl: "https://deepswe.datacurve.ai/",
+    historyLink: {
+      href: "https://deepswe.datacurve.ai/changelog",
+      label: "Changelog",
+    },
     logo: "deep-swe",
   },
   {
@@ -59,6 +70,11 @@ const benchmarkOptions = [
     label: "FrontierCode",
     description:
       "A mergeability benchmark: would a maintainer actually merge the change?",
+    sourceUrl: "https://cognition.com/frontiercode",
+    historyLink: {
+      href: "https://cognition.com/frontiercode#changelog",
+      label: "Changelog",
+    },
     logo: "frontier",
   },
   {
@@ -66,6 +82,7 @@ const benchmarkOptions = [
     label: "AI Coding Daily",
     description:
       "Frequent coding evaluations scored on implementation quality.",
+    sourceUrl: "https://aicodingdaily.com/leaderboard",
     icon: TimerIcon,
     Dashboard: AiCodingDailyDashboard,
   },
@@ -73,7 +90,8 @@ const benchmarkOptions = [
     id: "ramp-swe-bench",
     label: "Ramp SWE-Bench",
     description:
-      "Real GitHub issues solved with each model’s native agent harness.",
+      "Real backend engineering tasks from Ramp, attempted with each model’s native agent harness.",
+    sourceUrl: "https://labs.ramp.com/swebench",
     icon: ListChecksIcon,
     Dashboard: RampSweBenchDashboard,
   },
@@ -203,6 +221,19 @@ export const HomePage = () => {
     selectedOption && "Dashboard" in selectedOption
       ? { ...selectedOption, query: costBenchmarkQueries[selectedOption.id] }
       : undefined;
+  const activeQuery =
+    costBenchmark?.query ??
+    (benchmark === "deep-swe" ? deepSweQuery : frontierCodeQuery);
+  const changelog =
+    benchmark === "deep-swe"
+      ? deepSweChangelogQuery.data
+      : benchmark === "frontier-code"
+        ? frontierCodeChangelogQuery.data
+        : undefined;
+  const updatedAt =
+    benchmark === "deep-swe"
+      ? deepSweQuery.data?.generated_at
+      : costBenchmark?.query.data?.updatedAt;
 
   return (
     <div className="container">
@@ -233,7 +264,7 @@ export const HomePage = () => {
 
         <div
           aria-labelledby="benchmark-picker-heading"
-          className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3"
+          className="grid auto-rows-fr gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3"
           role="group"
         >
           {benchmarkOptions.map((option) => {
@@ -281,21 +312,25 @@ export const HomePage = () => {
           })}
         </div>
 
-        {costBenchmark && (
-          <div className="min-w-0">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        {selectedOption && (
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <h2 className="text-xl leading-tight font-semibold tracking-tight">
-                {costBenchmark.label} leaderboard
+                {selectedOption.label} leaderboard
               </h2>
               <div
-                aria-label={`${costBenchmark.label} data source status`}
+                aria-label={`${selectedOption.label} data source status`}
                 className="flex flex-wrap gap-2"
               >
                 <DataSourceStatus
-                  error={costBenchmark.query.error}
-                  isPending={costBenchmark.query.isFetching}
-                  label={costBenchmark.label}
-                  onRetry={() => void costBenchmark.query.refetch()}
+                  error={activeQuery.error}
+                  isPending={
+                    costBenchmark
+                      ? activeQuery.isFetching
+                      : activeQuery.isPending
+                  }
+                  label={selectedOption.label}
+                  onRetry={() => void activeQuery.refetch()}
                 />
                 <DataSourceStatus
                   error={cursorQuery.error}
@@ -305,7 +340,23 @@ export const HomePage = () => {
                 />
               </div>
             </div>
+            <BenchmarkSource
+              key={selectedOption.id}
+              changelog={changelog}
+              historyLink={
+                "historyLink" in selectedOption
+                  ? selectedOption.historyLink
+                  : undefined
+              }
+              latestRun={costBenchmark?.query.data?.latestRun}
+              sourceUrl={selectedOption.sourceUrl}
+              updatedAt={updatedAt}
+            />
+          </div>
+        )}
 
+        {costBenchmark && (
+          <div className="min-w-0">
             {costBenchmark.query.data ? (
               <>
                 {costBenchmark.query.isError && (
@@ -356,36 +407,6 @@ export const HomePage = () => {
 
         {benchmark === "deep-swe" && (
           <div>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="text-xl leading-tight font-semibold tracking-tight">
-                  DeepSWE leaderboard
-                </h2>
-                <p className="text-muted-foreground mt-1 max-w-2xl text-sm leading-6">
-                  Compare agent coding performance with observed benchmark cost,
-                  token use, and reasoning effort.
-                </p>
-              </div>
-
-              <div
-                aria-label="DeepSWE data source status"
-                className="flex flex-wrap gap-2"
-              >
-                <DataSourceStatus
-                  error={deepSweQuery.error}
-                  isPending={deepSweQuery.isPending}
-                  label="DeepSWE"
-                  onRetry={() => void deepSweQuery.refetch()}
-                />
-                <DataSourceStatus
-                  error={cursorQuery.error}
-                  isPending={cursorQuery.isPending}
-                  label="Cursor pricing"
-                  onRetry={() => void cursorQuery.refetch()}
-                />
-              </div>
-            </div>
-
             {deepSweQuery.isPending && (
               <div
                 className="border-border text-muted-foreground flex min-h-96 items-center justify-center border text-sm"
@@ -421,7 +442,6 @@ export const HomePage = () => {
             {deepSweQuery.isSuccess && (
               <DeepSweDashboard
                 cursorModelPrices={cursorQuery.data}
-                changelog={deepSweChangelogQuery.data}
                 leaderboard={deepSweQuery.data}
                 onVersionChange={setDeepSweVersion}
                 version={deepSweVersion}
@@ -432,36 +452,6 @@ export const HomePage = () => {
 
         {benchmark === "frontier-code" && (
           <div>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="text-xl leading-tight font-semibold tracking-tight">
-                  FrontierCode dashboard
-                </h2>
-                <p className="text-muted-foreground mt-1 max-w-2xl text-sm leading-6">
-                  Explore Cognition’s FrontierCode score and benchmark-cost
-                  trade-offs.
-                </p>
-              </div>
-
-              <div
-                aria-label="FrontierCode data source status"
-                className="flex flex-wrap gap-2"
-              >
-                <DataSourceStatus
-                  error={frontierCodeQuery.error}
-                  isPending={frontierCodeQuery.isPending}
-                  label="FrontierCode"
-                  onRetry={() => void frontierCodeQuery.refetch()}
-                />
-                <DataSourceStatus
-                  error={cursorQuery.error}
-                  isPending={cursorQuery.isPending}
-                  label="Cursor pricing"
-                  onRetry={() => void cursorQuery.refetch()}
-                />
-              </div>
-            </div>
-
             {frontierCodeQuery.isPending && (
               <div
                 className="border-border text-muted-foreground flex min-h-96 items-center justify-center border text-sm"
@@ -497,7 +487,6 @@ export const HomePage = () => {
             {frontierCodeQuery.isSuccess && (
               <FrontierCodeDashboard
                 cursorModelPrices={cursorQuery.data}
-                changelog={frontierCodeChangelogQuery.data}
                 leaderboard={frontierCodeQuery.data}
                 onSubsetChange={setFrontierCodeSubset}
                 onVersionChange={setFrontierCodeVersion}

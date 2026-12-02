@@ -5,10 +5,6 @@ import { Chart } from "@tanstack/charts/react";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { type ReactElement, useCallback, useMemo, useState } from "react";
 
-import {
-  BenchmarkChangelog,
-  type BenchmarkChangelog as BenchmarkChangelogData,
-} from "@/components/benchmarks/benchmark-changelog";
 import { ModelChartContextMenu } from "@/components/benchmarks/efficiency/model-chart-context-menu";
 import {
   createChartPointSvgRenderer,
@@ -58,8 +54,6 @@ export interface EfficiencyChartSeries {
  * Properties for the shared interactive score-versus-efficiency chart.
  *
  * @property availableConfigs - All configurations that context actions may add.
- * @property changelog - Optional benchmark changelog shown beside the heading.
- * @property updatedAt - Optional benchmark update timestamp override.
  * @property chartAriaDescription - Screen-reader description of the chart's meaning.
  * @property chartAriaLabel - Accessible name for the chart.
  * @property emptyMessage - Message shown when no series can be plotted.
@@ -89,8 +83,6 @@ interface ModelEfficiencyChartProps {
     harness?: string | null;
     lineGroup?: string;
   }[];
-  changelog?: BenchmarkChangelogData;
-  updatedAt?: string | null;
   chartAriaDescription: string;
   chartAriaLabel: string;
   emptyMessage: string;
@@ -147,8 +139,6 @@ const createScoreTicks = (maximum: number): number[] =>
  */
 export const ModelEfficiencyChart = ({
   availableConfigs,
-  changelog,
-  updatedAt,
   chartAriaDescription,
   chartAriaLabel,
   emptyMessage,
@@ -442,19 +432,16 @@ export const ModelEfficiencyChart = ({
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3
-            className="text-lg leading-tight font-semibold tracking-tight"
-            id={headingId}
-          >
-            {heading}
-          </h3>
-          <p className="text-muted-foreground mt-1 max-w-2xl text-sm leading-6">
-            {metricDescription}
-          </p>
-        </div>
-        <BenchmarkChangelog changelog={changelog} updatedAt={updatedAt} />
+      <div className="min-w-0">
+        <h3
+          className="text-lg leading-tight font-semibold tracking-tight"
+          id={headingId}
+        >
+          {heading}
+        </h3>
+        <p className="text-muted-foreground mt-1 max-w-2xl text-sm leading-6">
+          {metricDescription}
+        </p>
       </div>
 
       <div className="bg-card relative min-w-0 overflow-hidden rounded-md border">

@@ -1,6 +1,5 @@
 import { type ReactElement, useCallback, useMemo } from "react";
 
-import { type BenchmarkChangelog as BenchmarkChangelogData } from "@/components/benchmarks/benchmark-changelog";
 import {
   type EfficiencyChartPoint,
   type EfficiencyChartSeries,
@@ -27,8 +26,6 @@ import { getModelColor } from "@/utils/model-colors";
  * Properties for the DeepSWE score-versus-efficiency chart.
  *
  * @property availableRows - All matched configurations available for the active benchmark version.
- * @property changelog - Optional complete benchmark changelog.
- * @property updatedAt - Timestamp from the active leaderboard's generated_at metadata.
  * @property metric - Efficiency metric plotted on the horizontal axis.
  * @property onAddConfig - Adds one configuration to the selected set.
  * @property onAddModel - Adds every configuration for one model.
@@ -41,8 +38,6 @@ import { getModelColor } from "@/utils/model-colors";
  */
 interface DeepSweEfficiencyChartProps {
   availableRows: readonly DeepSweLeaderboardRow[];
-  changelog?: BenchmarkChangelogData;
-  updatedAt: string | null;
   metric: EfficiencyMetric;
   onAddConfig: (config: string) => void;
   onAddModel: (model: string) => void;
@@ -71,6 +66,11 @@ const PREFERRED_LABEL_EFFORTS: Readonly<
 };
 const X_AXIS_PADDING_RATIO = 1.04;
 const X_AXIS_TARGET_TICK_COUNT = 6;
+const METRIC_DESCRIPTIONS: Record<EfficiencyMetric, string> = {
+  cost: "mean cost in USD",
+  outputTokens: "mean output tokens",
+  agentSteps: "mean agent steps",
+};
 
 /** Normalizes a model identifier for stable label-anchor lookups. */
 const normalizeModelIdentifier = (model: string): string =>
@@ -168,8 +168,6 @@ const getMetricAxis = (
  */
 export const DeepSweEfficiencyChart = ({
   availableRows,
-  changelog,
-  updatedAt,
   metric,
   onAddConfig,
   onAddModel,
@@ -191,6 +189,7 @@ export const DeepSweEfficiencyChart = ({
     [availableRows],
   );
   const metricAxis = useMemo(() => getMetricAxis(series), [series]);
+  const description = `Models use mini-swe-agent on 113 original open-source coding tasks. Pass@1 estimates the chance of passing behavioral tests in one attempt. The chart shows ${METRIC_DESCRIPTIONS[metric]} per attempt.`;
   const formatXAxisTick = useCallback(
     (value: number): string => formatMetricTick(metric, value),
     [metric],
@@ -204,16 +203,14 @@ export const DeepSweEfficiencyChart = ({
     <ModelEfficiencyChart
       key={`${version}-${metric}`}
       availableConfigs={availableConfigs}
-      changelog={changelog}
-      updatedAt={updatedAt}
-      chartAriaDescription="Higher scores and lower metric values indicate stronger efficiency."
+      chartAriaDescription={description}
       chartAriaLabel={`DeepSWE score by ${getMetricAxisLabel(metric)}`}
       emptyMessage="No data is available for the selected configurations and metric."
       formatXAxisTick={formatXAxisTick}
       formatXAxisValue={formatXAxisValue}
       heading="Efficiency comparison"
       headingId="deep-swe-efficiency-title"
-      metricDescription="Compare benchmark score against cost, output tokens, or agent steps."
+      metricDescription={description}
       onAddConfig={onAddConfig}
       onAddModel={onAddModel}
       onRemoveConfig={onRemoveConfig}

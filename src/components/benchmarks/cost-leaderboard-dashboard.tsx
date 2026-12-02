@@ -1,4 +1,3 @@
-import { ExternalLinkIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { CostLeaderboardChart } from "@/components/benchmarks/efficiency/cost-leaderboard-chart";
@@ -11,25 +10,27 @@ import { ModelEfficiencyToggle } from "@/components/benchmarks/filters/model-eff
 import { CostLeaderboardRanking } from "@/components/benchmarks/ranking/cost-leaderboard-ranking";
 import type { CostLeaderboard } from "@/types-and-constants/cost-leaderboard";
 import type { CursorModelPrice } from "@/types-and-constants/cursor";
-import { matchLeaderboardRows } from "@/utils/cursor-model-match";
-import { formatLongDate } from "@/utils/date";
+import {
+  getCursorFilterConfigs,
+  matchLeaderboardRows,
+} from "@/utils/cursor-model-match";
+import { getReasoningEffortOrder } from "@/utils/deep-swe";
 import { getLessEfficientConfigIds } from "@/utils/model-efficiency";
 
 /**
  * Live data supplied to a source-specific cost dashboard.
  * @property leaderboard - Validated configurations, timestamps, and benchmark metrics.
- * @property cursorModelPrices - Optional Cursor catalog used for the availability presets.
+ * @property cursorModelPrices - Optional Cursor catalog used for the availability preset.
  */
 export interface CostLeaderboardDashboardProps {
   leaderboard: CostLeaderboard;
   cursorModelPrices?: readonly CursorModelPrice[];
 }
 
-/** Metric labels, documentation, and optional ranking preferences for a source. */
+/** Metric labels, chart copy, and optional ranking preferences for a source. */
 interface DashboardProps extends CostLeaderboardDashboardProps {
   id: string;
   name: string;
-  sourceUrl: string;
   scoreLabel: string;
   costLabel: string;
   description: string;
@@ -48,11 +49,7 @@ const getConfigurations = (
     (model) => model.model,
   );
   const optionsByModel = new Map<string, ModelConfigurationOption[]>();
-  const cursorConfigs = new Set<string>();
-  const cursorMaxIncludedConfigs = new Set<string>();
-  const cursorModels = new Set<string>();
-  const cursorMaxModels = new Set<string>();
-  const configurations = matched.map(({ cursorMatch, ...row }) => {
+  const configurations = rows.map((row) => {
     const configurationLabel =
       [row.harness, row.effort].filter(Boolean).join(" · ") || "Unspecified";
     const lineGroup =
@@ -62,32 +59,28 @@ const getConfigurations = (
     const options = optionsByModel.get(row.model) ?? [];
     options.push({
       config: row.config,
-      effort: configurationLabel,
+      effort: row.effort ?? "unspecified",
+      harness: row.harness,
       title: `${row.model} · ${configurationLabel}`,
     });
     optionsByModel.set(row.model, options);
 
-    if (cursorMatch) {
-      cursorMaxIncludedConfigs.add(row.config);
-      if (cursorMatch.cursorModel.requiresLegacyMaxMode) {
-        cursorMaxModels.add(row.model);
-      } else {
-        cursorConfigs.add(row.config);
-        cursorModels.add(row.model);
-      }
-    }
     return { ...row, configurationLabel, lineGroup };
   });
   const models: ModelConfigurationGroup[] = [...optionsByModel]
-    .map(([model, rows]) => ({ model, rows }))
+    .map(([model, options]) => ({
+      model,
+      rows: options.sort(
+        (first, second) =>
+          getReasoningEffortOrder(first.effort) -
+          getReasoningEffortOrder(second.effort),
+      ),
+    }))
     .sort((first, second) => first.model.localeCompare(second.model));
   return {
     configurations,
     models,
-    cursorConfigs,
-    cursorMaxIncludedConfigs,
-    cursorMatchedCount: cursorModels.size,
-    cursorMaxMatchedCount: cursorMaxModels.size,
+    ...getCursorFilterConfigs(matched),
     chartConfigs: configurations
       .filter((row) => row.cost !== null && row.cost > 0)
       .map((row) => ({
@@ -100,22 +93,14 @@ const getConfigurations = (
   };
 };
 
-const formatLatestRun = (timestamp: string | undefined): string | null =>
-  formatLongDate(
-    timestamp && /^\d{4}-\d{2}-\d{2}$/.test(timestamp)
-      ? `${timestamp}T00:00:00`
-      : timestamp,
-  );
-
 /**
- * Renders a benchmark's chart, ranking, provenance, and shared configuration filters.
+ * Renders a benchmark's chart, ranking, and shared configuration filters.
  * @param props - Source-specific metadata and the loaded benchmark and Cursor datasets.
  * @returns A dashboard with local selection state, initially showing all configurations.
  */
 export const CostLeaderboardDashboard = ({
   id,
   name,
-  sourceUrl,
   scoreLabel,
   costLabel,
   description,
@@ -133,9 +118,7 @@ export const CostLeaderboardDashboard = ({
     configurations,
     models,
     cursorConfigs,
-    cursorMaxIncludedConfigs,
     cursorMatchedCount,
-    cursorMaxMatchedCount,
     chartConfigs,
   } = useMemo(
     () => getConfigurations(leaderboard.rows, cursorModelPrices),
@@ -152,7 +135,6 @@ export const CostLeaderboardDashboard = ({
   const visibleRows = efficientOnly
     ? selectedRows.filter((row) => !hiddenConfigIds.has(row.config))
     : selectedRows;
-  const latestRun = formatLatestRun(leaderboard.latestRun);
 
   const setConfigVisibility = (configs: readonly string[], visible: boolean) =>
     setExcluded((current) => {
@@ -180,59 +162,39 @@ export const CostLeaderboardDashboard = ({
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-          <a
-            className="text-foreground focus-visible:ring-ring inline-flex items-center gap-1 rounded-sm py-1 underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-            href={sourceUrl}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            Official leaderboard
-            <ExternalLinkIcon aria-hidden="true" className="size-3" />
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-          {latestRun && <span>Latest run {latestRun}</span>}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ModelEfficiencyToggle
-            hiddenConfigurationCount={hiddenConfigIds.size}
-            modelCount={new Set(selectedRows.map((row) => row.model)).size}
-            onShowMoreEfficientOnlyChange={setEfficientOnly}
-            showMoreEfficientOnly={efficientOnly}
-          />
-          <ModelConfigurationFilter
-            cursorMatchedCount={cursorMatchedCount}
-            cursorMaxMatchedCount={cursorMaxMatchedCount}
-            hiddenConfigIds={hiddenConfigIds}
-            models={models}
-            onHideAll={() => selectConfigs(new Set())}
-            onSelectCursorModels={() => selectConfigs(cursorConfigs)}
-            onSelectCursorModelsWithMax={() =>
-              selectConfigs(cursorMaxIncludedConfigs)
-            }
-            onShowAll={() => setExcluded(new Set())}
-            onToggleLevels={(configs, levels) =>
-              setExcluded((current) => {
-                const next = new Set(current);
-                for (const config of configs) {
-                  if (levels.has(config)) next.delete(config);
-                  else next.add(config);
-                }
-                return next;
-              })
-            }
-            onToggleModel={(configs) =>
-              setConfigVisibility(
-                configs,
-                !configs.every((config) => selectedConfigs.has(config)),
-              )
-            }
-            selectedConfigs={selectedConfigs}
-            showHarnesses
-            totalCount={configurations.length}
-          />
-        </div>
+      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+        <ModelEfficiencyToggle
+          hiddenConfigurationCount={hiddenConfigIds.size}
+          modelCount={new Set(selectedRows.map((row) => row.model)).size}
+          onShowMoreEfficientOnlyChange={setEfficientOnly}
+          showMoreEfficientOnly={efficientOnly}
+        />
+        <ModelConfigurationFilter
+          cursorMatchedCount={cursorMatchedCount}
+          hiddenConfigIds={hiddenConfigIds}
+          models={models}
+          onHideAll={() => selectConfigs(new Set())}
+          onSelectCursorModels={() => selectConfigs(cursorConfigs)}
+          onShowAll={() => setExcluded(new Set())}
+          onToggleLevels={(configs, levels) =>
+            setExcluded((current) => {
+              const next = new Set(current);
+              for (const config of configs) {
+                if (levels.has(config)) next.delete(config);
+                else next.add(config);
+              }
+              return next;
+            })
+          }
+          onToggleModel={(configs) =>
+            setConfigVisibility(
+              configs,
+              !configs.every((config) => selectedConfigs.has(config)),
+            )
+          }
+          selectedConfigs={selectedConfigs}
+          totalCount={configurations.length}
+        />
       </div>
       <CostLeaderboardChart
         availableConfigs={chartConfigs}
@@ -250,7 +212,6 @@ export const CostLeaderboardDashboard = ({
         }
         rows={visibleRows}
         scoreLabel={scoreLabel}
-        updatedAt={leaderboard.updatedAt}
       />
       <CostLeaderboardRanking
         costLabel={costLabel}

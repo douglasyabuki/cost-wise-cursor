@@ -35,25 +35,8 @@ const PRICING_SECTIONS: readonly PricingSection[] = [
   },
 ];
 
-const MAX_MODE_ONLY_NOTE_PATTERN = /^requires max mode\b/i;
 const PRICING_LIST_ITEM_PATTERN =
   /^[-*+]\s+(?<model>.+)\s+\((?<provider>[^()]+)\):\s+input (?<input>\S+)\/M, cache write (?<cacheWrite>-|\S+\/M), cache read (?<cacheRead>-|\S+\/M), output (?<output>\S+)\/M$/i;
-
-/**
- * Determines whether the base model requires legacy Cursor Max Mode.
- *
- * Only clauses beginning with "Requires Max Mode" are considered. This avoids
- * marking a base model when the note only says its Fast variant requires it.
- *
- * @param notes - Semicolon-separated model notes.
- * @returns Whether the base model requires Max Mode on legacy plans.
- */
-const parseRequiresLegacyMaxMode = (
-  notes: string | null | undefined,
-): boolean =>
-  (notes ?? "")
-    .split(";")
-    .some((note) => MAX_MODE_ONLY_NOTE_PATTERN.test(note.trim()));
 
 /**
  * Returns a Markdown table cell by its normalized column name.
@@ -147,8 +130,6 @@ const parsePricingList = (
         index,
       ),
       outputPerMillion: parsePrice(fields.output, index),
-      requiresLegacyMaxMode: false,
-      notes: null,
     });
   }
 
@@ -206,7 +187,6 @@ const parsePricingSection = (
   }
 
   const hasProviderColumn = columnIndex.has("provider");
-  const hasNotesColumn = columnIndex.has("notes");
 
   if (!hasProviderColumn && !section.fallbackProvider) {
     throw new Error(`Missing pricing column "provider" in ${section.label}`);
@@ -229,10 +209,6 @@ const parsePricingSection = (
     }
 
     const model = parseModelCell(getCell(cells, columnIndex, modelColumn));
-
-    const notes = hasNotesColumn
-      ? markdownText(getCell(cells, columnIndex, "notes")) || null
-      : null;
 
     const providerFromTable = hasProviderColumn
       ? markdownText(getCell(cells, columnIndex, "provider"))
@@ -262,8 +238,6 @@ const parsePricingSection = (
         getCell(cells, columnIndex, "output"),
         index,
       ),
-      requiresLegacyMaxMode: parseRequiresLegacyMaxMode(notes),
-      notes,
     });
   }
 

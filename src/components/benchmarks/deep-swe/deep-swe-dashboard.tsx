@@ -1,6 +1,5 @@
 import { type ReactElement, useMemo, useState } from "react";
 
-import type { BenchmarkChangelog as BenchmarkChangelogData } from "@/components/benchmarks/benchmark-changelog";
 import { DeepSweEfficiencyChart } from "@/components/benchmarks/deep-swe/deep-swe-efficiency-chart";
 import { DeepSwePerformanceRanking } from "@/components/benchmarks/deep-swe/deep-swe-performance-ranking";
 import {
@@ -17,7 +16,7 @@ import type {
   EfficiencyMetric,
 } from "@/types-and-constants/deep-swe";
 import {
-  type CursorMatchedRow,
+  getCursorFilterConfigs,
   matchLeaderboardRows,
 } from "@/utils/cursor-model-match";
 import {
@@ -31,17 +30,15 @@ import {
 } from "@/utils/model-efficiency";
 
 /**
- * DeepSWE data and controlled version selection; changelog and Cursor pricing are optional.
+ * DeepSWE data and controlled version selection with optional Cursor pricing.
  * Configuration filters and the efficiency metric are managed locally.
  *
- * @property changelog - Optional benchmark changelog.
  * @property cursorModelPrices - Optional Cursor model pricing records for availability matching.
  * @property leaderboard - Parsed DeepSWE leaderboard data.
  * @property version - Currently selected benchmark version.
  * @property onVersionChange - Called when the selected version changes.
  */
 export interface DeepSweDashboardProps {
-  changelog?: BenchmarkChangelogData;
   cursorModelPrices?: readonly CursorModelPrice[];
   leaderboard: DeepSweLeaderboard;
   version: DeepSweVersion;
@@ -57,21 +54,6 @@ export interface DeepSweDashboardProps {
 interface ConfigModelGroup {
   model: string;
   rows: DeepSweLeaderboardRow[];
-}
-
-/**
- * Cursor availability presets prepared for the configuration filter.
- *
- * @property cursorConfigs - Configurations for models without legacy Max Mode.
- * @property cursorMatchedCount - Number of matched models without legacy Max Mode.
- * @property cursorMaxIncludedConfigs - All matched configurations, including legacy Max Mode models.
- * @property cursorMaxMatchedCount - Number of matched models requiring legacy Max Mode.
- */
-interface CursorFilterConfigs {
-  cursorConfigs: ReadonlySet<string>;
-  cursorMatchedCount: number;
-  cursorMaxIncludedConfigs: ReadonlySet<string>;
-  cursorMaxMatchedCount: number;
 }
 
 const VERSION_OPTIONS = [
@@ -124,50 +106,11 @@ const groupRowsByModel = (
 };
 
 /**
- * Builds the two Cursor availability presets.
- *
- * @param rows - Leaderboard rows enriched with Cursor matches.
- * @returns Configuration identifiers and enabled-state counts.
- */
-const createCursorFilterConfigs = (
-  rows: readonly CursorMatchedRow<DeepSweLeaderboardRow, CursorModelPrice>[],
-): CursorFilterConfigs => {
-  const cursorConfigs = new Set<string>();
-  const cursorMaxIncludedConfigs = new Set<string>();
-  const cursorModels = new Set<string>();
-  const cursorMaxModels = new Set<string>();
-
-  rows.forEach((row) => {
-    if (row.cursorMatch === null) {
-      return;
-    }
-
-    cursorMaxIncludedConfigs.add(row.config);
-
-    if (row.cursorMatch.cursorModel.requiresLegacyMaxMode) {
-      cursorMaxModels.add(row.model);
-      return;
-    }
-
-    cursorConfigs.add(row.config);
-    cursorModels.add(row.model);
-  });
-
-  return {
-    cursorConfigs,
-    cursorMatchedCount: cursorModels.size,
-    cursorMaxIncludedConfigs,
-    cursorMaxMatchedCount: cursorMaxModels.size,
-  };
-};
-
-/**
  * Renders DeepSWE filters, efficiency comparison, and performance ranking.
  * @param props - Benchmark data, optional metadata, and controlled version selection.
  * @returns Dashboard with configuration selection retained per version and cost as the initial metric.
  */
 export const DeepSweDashboard = ({
-  changelog,
   cursorModelPrices,
   leaderboard,
   version,
@@ -185,7 +128,7 @@ export const DeepSweDashboard = ({
   );
 
   const cursorFilterConfigs = useMemo(
-    () => createCursorFilterConfigs(matchedRows),
+    () => getCursorFilterConfigs(matchedRows),
     [matchedRows],
   );
 
@@ -421,15 +364,11 @@ export const DeepSweDashboard = ({
 
           <ModelConfigurationFilter
             cursorMatchedCount={cursorFilterConfigs.cursorMatchedCount}
-            cursorMaxMatchedCount={cursorFilterConfigs.cursorMaxMatchedCount}
             hiddenConfigIds={hiddenConfigIds}
             models={configModels}
             onHideAll={() => handleSelectConfigs(new Set())}
             onSelectCursorModels={() =>
               handleSelectConfigs(cursorFilterConfigs.cursorConfigs)
-            }
-            onSelectCursorModelsWithMax={() =>
-              handleSelectConfigs(cursorFilterConfigs.cursorMaxIncludedConfigs)
             }
             onShowAll={() =>
               handleSelectConfigs(new Set(matchedRows.map((row) => row.config)))
@@ -444,8 +383,6 @@ export const DeepSweDashboard = ({
 
       <DeepSweEfficiencyChart
         availableRows={matchedRows}
-        changelog={changelog}
-        updatedAt={leaderboard.generated_at ?? null}
         key={`${version}-${metric}-${hiddenConfigKey}`}
         metric={metric}
         onAddConfig={handleAddConfig}

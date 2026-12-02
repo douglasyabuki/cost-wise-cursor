@@ -2,6 +2,7 @@ type Timestamp = string | number | Date | null | undefined;
 
 const CALENDAR_DATE_PATTERN =
   /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2}),\s+(\d{4})$/i;
+const ISO_CALENDAR_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const CALENDAR_MONTHS = [
   "jan",
   "feb",
@@ -27,7 +28,14 @@ const parseDate = (
   value: Exclude<Timestamp, null | undefined | "">,
 ): Date | null => {
   if (typeof value === "string") {
-    const calendarMatch = value.trim().match(CALENDAR_DATE_PATTERN);
+    const text = value.trim();
+    if (ISO_CALENDAR_DATE_PATTERN.test(text)) {
+      const date = new Date(`${text}T00:00:00`);
+      const day = Number(text.slice(-2));
+      return date.getDate() === day ? date : null;
+    }
+
+    const calendarMatch = text.match(CALENDAR_DATE_PATTERN);
 
     if (calendarMatch) {
       const month = CALENDAR_MONTHS.indexOf(
@@ -76,4 +84,27 @@ export const formatLongDate = (timestamp: Timestamp): string | null => {
     day: "numeric",
     year: "numeric",
   }).format(date);
+};
+
+/**
+ * Checks whether a date precedes the same local calendar day one month ago.
+ * @param timestamp - Date to check. Missing or invalid dates return false.
+ * @param today - Reference date, defaulting to the current local date.
+ * @returns Whether the date is strictly older than the cutoff, which is clamped
+ *   to the previous month's last day when necessary.
+ * @example isOlderThanOneMonth("2026-02-28", new Date(2026, 2, 31)) // false
+ */
+export const isOlderThanOneMonth = (
+  timestamp: Timestamp,
+  today = new Date(),
+): boolean => {
+  if (timestamp == null || timestamp === "") return false;
+
+  const date = parseDate(timestamp);
+  if (!date) return false;
+
+  const previousMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+  previousMonth.setDate(Math.min(today.getDate(), previousMonth.getDate()));
+
+  return date < previousMonth;
 };

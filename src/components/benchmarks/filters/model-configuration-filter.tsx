@@ -27,12 +27,14 @@ import { cn } from "@/lib/utils";
  * A prepared configuration with a stable ID, effort label, and benchmark-specific tooltip.
  *
  * @property config - Stable configuration identifier.
- * @property effort - Reasoning-effort label shown in the toggle.
+ * @property effort - Full reasoning-effort label. Common levels are shortened visually.
+ * @property harness - Optional harness name for distinguishing otherwise identical labels.
  * @property title - Tooltip text for the configuration option.
  */
 export interface ModelConfigurationOption {
   config: string;
   effort: string;
+  harness?: string | null;
   title: string;
 }
 
@@ -48,18 +50,15 @@ export interface ModelConfigurationGroup {
 }
 
 /**
- * Prepared model groups and controlled configuration selection with Cursor presets.
+ * Prepared model groups and controlled configuration selection with a Cursor preset.
  * All selection values and callbacks are required; search and menu state are local.
  *
- * @property cursorMatchedCount - Number of matched models that do not require legacy Max Mode.
- * @property cursorMaxMatchedCount - Number of matched models requiring legacy Max Mode.
+ * @property cursorMatchedCount - Number of models matched to the Cursor catalog.
  * @property hiddenConfigIds - Configuration ids hidden by the efficiency view.
  * @property models - Prepared model groups and configuration options.
  * @property selectedConfigs - Configuration ids currently selected by the user.
- * @property showHarnesses - Whether option labels include harnesses; defaults to false.
  * @property totalCount - Total number of available configurations.
- * @property onSelectCursorModels - Selects matched models that do not require legacy Max Mode.
- * @property onSelectCursorModelsWithMax - Selects all matched models, including legacy Max Mode models.
+ * @property onSelectCursorModels - Selects all configurations for matched models.
  * @property onToggleModel - Toggles every configuration for one model.
  * @property onToggleLevels - Applies the selected levels for one model.
  * @property onShowAll - Selects every available configuration.
@@ -67,14 +66,11 @@ export interface ModelConfigurationGroup {
  */
 export interface ModelConfigurationFilterProps {
   cursorMatchedCount: number;
-  cursorMaxMatchedCount: number;
   hiddenConfigIds: ReadonlySet<string>;
   models: readonly ModelConfigurationGroup[];
   selectedConfigs: ReadonlySet<string>;
-  showHarnesses?: boolean;
   totalCount: number;
   onSelectCursorModels: () => void;
-  onSelectCursorModelsWithMax: () => void;
   onToggleModel: (configs: readonly string[]) => void;
   onToggleLevels: (
     configs: readonly string[],
@@ -84,6 +80,17 @@ export interface ModelConfigurationFilterProps {
   onHideAll: () => void;
 }
 
+const formatEffortLabel = (effort: string): string => {
+  switch (effort.toLowerCase()) {
+    case "minimal":
+      return "min";
+    case "medium":
+      return "med";
+    default:
+      return effort;
+  }
+};
+
 /**
  * Renders the shared model and reasoning-effort selector.
  * @param props - Prepared options, controlled selection, and selection callbacks.
@@ -91,14 +98,11 @@ export interface ModelConfigurationFilterProps {
  */
 export const ModelConfigurationFilter = ({
   cursorMatchedCount,
-  cursorMaxMatchedCount,
   hiddenConfigIds,
   models,
   selectedConfigs,
-  showHarnesses = false,
   totalCount,
   onSelectCursorModels,
-  onSelectCursorModelsWithMax,
   onToggleModel,
   onToggleLevels,
   onShowAll,
@@ -127,7 +131,10 @@ export const ModelConfigurationFilter = ({
         <ChevronDown aria-hidden data-icon="inline-end" />
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="w-80">
+      <DropdownMenuContent
+        align="end"
+        className="w-80 max-w-(--available-width)"
+      >
         <DropdownMenuGroup>
           <DropdownMenuLabel>Filter configurations</DropdownMenuLabel>
           <DropdownMenuItem onClick={onShowAll}>Select all</DropdownMenuItem>
@@ -138,9 +145,9 @@ export const ModelConfigurationFilter = ({
 
         <DropdownMenuGroup>
           <DropdownMenuLabel>Cursor availability</DropdownMenuLabel>
-          <div className="grid gap-2 px-2 pb-2">
+          <div className="grid px-2 pb-2">
             <Button
-              aria-label={`Select ${cursorMatchedCount} Cursor models that do not require legacy Max Mode`}
+              aria-label={`Select ${cursorMatchedCount} Cursor models`}
               disabled={cursorMatchedCount === 0}
               onClick={onSelectCursorModels}
               size="sm"
@@ -148,17 +155,6 @@ export const ModelConfigurationFilter = ({
               variant="outline"
             >
               Cursor models
-            </Button>
-            <Button
-              aria-label={`Select Cursor models, including ${cursorMaxMatchedCount} that require legacy Max Mode`}
-              disabled={cursorMaxMatchedCount === 0}
-              onClick={onSelectCursorModelsWithMax}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              Cursor models{" "}
-              <span className="text-muted-foreground">[MAX included]</span>
             </Button>
           </div>
         </DropdownMenuGroup>
@@ -218,6 +214,9 @@ export const ModelConfigurationFilter = ({
               const hiddenLevelCount = modelGroup.rows.filter((row) =>
                 hiddenConfigIds.has(row.config),
               ).length;
+              const effortLabels = modelGroup.rows.map((row) =>
+                formatEffortLabel(row.effort),
+              );
 
               return (
                 <DropdownMenuItem
@@ -256,33 +255,41 @@ export const ModelConfigurationFilter = ({
                   </div>
 
                   <ToggleGroup
-                    aria-label={`${modelGroup.model} ${showHarnesses ? "configurations" : "reasoning levels"}`}
-                    className="ml-6 max-w-full flex-wrap"
+                    aria-label={`${modelGroup.model} configurations`}
+                    className="ml-6 w-auto flex-wrap"
                     multiple
                     onValueChange={(values) =>
                       onToggleLevels(configIds, new Set(values))
                     }
                     size="sm"
-                    spacing={0}
+                    spacing={1}
                     value={selectedLevelIds}
                     variant="outline"
                   >
-                    {modelGroup.rows.map((row) => (
-                      <ToggleGroupItem
-                        aria-label={
-                          showHarnesses
-                            ? row.title
-                            : `${modelGroup.model} ${row.effort} reasoning level`
-                        }
-                        key={row.config}
-                        pressed={selectedLevelIds.includes(row.config)}
-                        size="sm"
-                        title={row.title}
-                        value={row.config}
-                      >
-                        {row.effort}
-                      </ToggleGroupItem>
-                    ))}
+                    {modelGroup.rows.map((row, index) => {
+                      const label = effortLabels[index];
+                      const harness = row.harness ? ` · ${row.harness}` : "";
+                      const showHarness =
+                        effortLabels.indexOf(label) !==
+                        effortLabels.lastIndexOf(label);
+
+                      return (
+                        <ToggleGroupItem
+                          aria-label={`${modelGroup.model} · ${row.effort}${harness}`}
+                          className="max-w-full rounded-md px-2 motion-reduce:transition-none"
+                          key={row.config}
+                          pressed={selectedLevelIds.includes(row.config)}
+                          size="sm"
+                          title={row.title}
+                          value={row.config}
+                        >
+                          <span className="truncate">
+                            {label}
+                            {showHarness ? harness : null}
+                          </span>
+                        </ToggleGroupItem>
+                      );
+                    })}
                   </ToggleGroup>
                 </DropdownMenuItem>
               );

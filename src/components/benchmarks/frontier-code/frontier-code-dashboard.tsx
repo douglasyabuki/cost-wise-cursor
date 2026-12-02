@@ -1,6 +1,5 @@
 import { type ReactElement, useMemo, useState } from "react";
 
-import type { BenchmarkChangelog as BenchmarkChangelogData } from "@/components/benchmarks/benchmark-changelog";
 import {
   BenchmarkToggleFilter,
   type BenchmarkToggleFilterOption,
@@ -17,7 +16,7 @@ import type {
   FrontierCodeVersion,
 } from "@/types-and-constants/frontier-code";
 import {
-  type CursorMatchedRow,
+  getCursorFilterConfigs,
   matchLeaderboardRows,
 } from "@/utils/cursor-model-match";
 import {
@@ -32,10 +31,9 @@ import {
 } from "@/utils/model-efficiency";
 
 /**
- * FrontierCode data and controlled version/subset selection; changelog and Cursor pricing are optional.
+ * FrontierCode data and controlled version and subset selection with optional Cursor pricing.
  * Configuration filters are managed locally for each version/subset combination.
  *
- * @property changelog - Optional benchmark changelog.
  * @property cursorModelPrices - Optional Cursor model pricing records for availability matching.
  * @property leaderboard - Parsed FrontierCode leaderboard data.
  * @property version - Currently selected benchmark version.
@@ -44,7 +42,6 @@ import {
  * @property onSubsetChange - Called when the selected subset changes.
  */
 export interface FrontierCodeDashboardProps {
-  changelog?: BenchmarkChangelogData;
   cursorModelPrices?: readonly CursorModelPrice[];
   leaderboard: FrontierCodeLeaderboard;
   version: FrontierCodeVersion;
@@ -62,21 +59,6 @@ export interface FrontierCodeDashboardProps {
 interface ConfigModelGroup {
   model: string;
   rows: FrontierCodeLeaderboardRow[];
-}
-
-/**
- * Cursor availability presets prepared for the configuration filter.
- *
- * @property cursorConfigs - Configurations for models without legacy Max Mode.
- * @property cursorMatchedCount - Number of matched models without legacy Max Mode.
- * @property cursorMaxIncludedConfigs - All matched configurations, including legacy Max Mode models.
- * @property cursorMaxMatchedCount - Number of matched models requiring legacy Max Mode.
- */
-interface CursorFilterConfigs {
-  cursorConfigs: ReadonlySet<string>;
-  cursorMatchedCount: number;
-  cursorMaxIncludedConfigs: ReadonlySet<string>;
-  cursorMaxMatchedCount: number;
 }
 
 const EMPTY_EXCLUDED_CONFIGS: ReadonlySet<string> = new Set();
@@ -120,45 +102,6 @@ const groupRowsByModel = (
 };
 
 /**
- * Builds the Cursor availability presets for FrontierCode rows.
- *
- * @param rows - FrontierCode rows enriched with Cursor matches.
- * @returns Preset configuration identifiers and model counts.
- */
-const createCursorFilterConfigs = (
-  rows: readonly CursorMatchedRow<
-    FrontierCodeLeaderboardRow,
-    CursorModelPrice
-  >[],
-): CursorFilterConfigs => {
-  const cursorConfigs = new Set<string>();
-  const cursorMaxIncludedConfigs = new Set<string>();
-  const cursorModels = new Set<string>();
-  const cursorMaxModels = new Set<string>();
-
-  rows.forEach((row) => {
-    if (row.cursorMatch === null) return;
-
-    cursorMaxIncludedConfigs.add(row.config);
-
-    if (row.cursorMatch.cursorModel.requiresLegacyMaxMode) {
-      cursorMaxModels.add(row.model);
-      return;
-    }
-
-    cursorConfigs.add(row.config);
-    cursorModels.add(row.model);
-  });
-
-  return {
-    cursorConfigs,
-    cursorMatchedCount: cursorModels.size,
-    cursorMaxIncludedConfigs,
-    cursorMaxMatchedCount: cursorMaxModels.size,
-  };
-};
-
-/**
  * Renders the FrontierCode dashboard for a selected version and subset.
  *
  * Configuration selection is kept independently for every version/subset
@@ -168,7 +111,6 @@ const createCursorFilterConfigs = (
  * @returns FrontierCode controls and visualizations.
  */
 export const FrontierCodeDashboard = ({
-  changelog,
   cursorModelPrices,
   leaderboard,
   onSubsetChange,
@@ -194,7 +136,7 @@ export const FrontierCodeDashboard = ({
     [cursorModelPrices, rows],
   );
   const cursorFilterConfigs = useMemo(
-    () => createCursorFilterConfigs(matchedRows),
+    () => getCursorFilterConfigs(matchedRows),
     [matchedRows],
   );
   const configModels = useMemo(
@@ -443,15 +385,11 @@ export const FrontierCodeDashboard = ({
 
           <ModelConfigurationFilter
             cursorMatchedCount={cursorFilterConfigs.cursorMatchedCount}
-            cursorMaxMatchedCount={cursorFilterConfigs.cursorMaxMatchedCount}
             hiddenConfigIds={hiddenConfigIds}
             models={configModels}
             onHideAll={() => handleSelectConfigs(new Set())}
             onSelectCursorModels={() =>
               handleSelectConfigs(cursorFilterConfigs.cursorConfigs)
-            }
-            onSelectCursorModelsWithMax={() =>
-              handleSelectConfigs(cursorFilterConfigs.cursorMaxIncludedConfigs)
             }
             onShowAll={() =>
               handleSelectConfigs(new Set(matchedRows.map((row) => row.config)))
@@ -466,7 +404,6 @@ export const FrontierCodeDashboard = ({
 
       <FrontierCodeEfficiencyChart
         availableRows={matchedRows}
-        changelog={changelog}
         key={`${version}-${subset}-comparison-${hiddenConfigKey}`}
         onAddConfig={handleAddConfig}
         onAddModel={handleAddModel}

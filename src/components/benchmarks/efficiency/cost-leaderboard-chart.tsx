@@ -30,7 +30,6 @@ interface CostLeaderboardChartProps {
   scoreLabel: string;
   costLabel: string;
   description: string;
-  updatedAt?: string;
   rows: readonly ChartRow[];
   availableConfigs: readonly ChartConfig[];
   onAddConfig: (config: string) => void;
@@ -103,7 +102,6 @@ export const CostLeaderboardChart = ({
   scoreLabel,
   costLabel,
   description,
-  updatedAt,
   rows,
   availableConfigs,
   onAddConfig,
@@ -112,7 +110,7 @@ export const CostLeaderboardChart = ({
   onRemoveModel,
 }: CostLeaderboardChartProps) => {
   const { series, maximum, ticks } = useMemo(() => prepareChart(rows), [rows]);
-  const chartDescription = `${description} Lines connect reasoning levels for the same model and harness.`;
+  const chartDescription = `${description} Lines connect reasoning levels within each model and harness.`;
 
   return (
     <ModelEfficiencyChart
@@ -137,7 +135,6 @@ export const CostLeaderboardChart = ({
       showAllPointLabels={false}
       showConfigurationDetails
       showModelLines
-      updatedAt={updatedAt}
       xAxisLabel={costLabel}
       xAxisMaximum={maximum}
       xAxisTicks={ticks}
