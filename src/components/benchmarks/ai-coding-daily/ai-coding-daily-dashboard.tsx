@@ -9,7 +9,7 @@ const formatScore = (fraction: number): string =>
 
 /**
  * Displays AI Coding Daily's overall score and average cost per prompt.
- * @param props - Published snapshot and optional Cursor catalog.
+ * @param props - Published snapshot and optional Grok Build catalog.
  * @returns The AI Coding Daily chart, configuration filters, and ranking.
  */
 export const AiCodingDailyDashboard = (

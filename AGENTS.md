@@ -13,8 +13,8 @@ Before editing files for a substantial task:
 
 ## Project purpose
 
-Cost Wise Cursor is a Vite React app for comparing DeepSWE and FrontierCode
-benchmark performance and efficiency with Cursor model availability and pricing.
+Agent Model Guide is a Vite React app that helps users choose models for Grok
+Build by comparing coding benchmark results, efficiency, and model pricing.
 
 ## Component organization
 

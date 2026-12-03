@@ -21,9 +21,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { AiCodingDailyService } from "@/services/ai-coding-daily";
-import { CursorService } from "@/services/cursor";
 import { DeepSweService } from "@/services/deep-swe";
 import { FrontierCodeService } from "@/services/frontier-code";
+import { GrokBuildService } from "@/services/grok-build";
 import { RampSweBenchService } from "@/services/ramp-swe-bench";
 import { TerminalBenchService } from "@/services/terminal-bench";
 import type { DeepSweVersion } from "@/types-and-constants/deep-swe";
@@ -196,7 +196,7 @@ export const HomePage = () => {
     ...FrontierCodeService.getChangelog(),
     enabled: benchmark === "frontier-code",
   });
-  const cursorQuery = useQuery(CursorService.getModelPrices());
+  const grokBuildQuery = useQuery(GrokBuildService.getModelPrices());
   const terminalBenchQuery = useQuery({
     ...TerminalBenchService.getLeaderboard(),
     enabled: benchmark === "terminal-bench",
@@ -240,14 +240,18 @@ export const HomePage = () => {
       <div className="mb-10 flex flex-col gap-4 border-b pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
           <div className="flex items-center gap-1">
-            <LogoMark name="cost-wise" className="size-10 object-contain" />
+            <LogoMark
+              alt=""
+              name="agent-model-guide"
+              className="size-10 object-contain"
+            />
             <h1 className="text-3xl leading-tight font-semibold tracking-tight">
-              Cost Wise Cursor
+              Agent Model Guide
             </h1>
           </div>
           <p className="text-muted-foreground mt-2 text-sm leading-6 sm:text-base">
-            Compare models available in Cursor across coding benchmarks, with
-            performance, cost efficiency, and reasoning effort side by side.
+            Compare models for Grok Build by coding benchmark performance, cost
+            efficiency, and reasoning effort.
           </p>
         </div>
       </div>
@@ -333,10 +337,10 @@ export const HomePage = () => {
                   onRetry={() => void activeQuery.refetch()}
                 />
                 <DataSourceStatus
-                  error={cursorQuery.error}
-                  isPending={cursorQuery.isPending}
-                  label="Cursor pricing"
-                  onRetry={() => void cursorQuery.refetch()}
+                  error={grokBuildQuery.error}
+                  isPending={grokBuildQuery.isPending}
+                  label="Grok Build pricing"
+                  onRetry={() => void grokBuildQuery.refetch()}
                 />
               </div>
             </div>
@@ -368,7 +372,7 @@ export const HomePage = () => {
                   </p>
                 )}
                 <costBenchmark.Dashboard
-                  cursorModelPrices={cursorQuery.data}
+                  grokBuildModelPrices={grokBuildQuery.data}
                   key={costBenchmark.id}
                   leaderboard={costBenchmark.query.data}
                 />
@@ -441,7 +445,7 @@ export const HomePage = () => {
 
             {deepSweQuery.isSuccess && (
               <DeepSweDashboard
-                cursorModelPrices={cursorQuery.data}
+                grokBuildModelPrices={grokBuildQuery.data}
                 leaderboard={deepSweQuery.data}
                 onVersionChange={setDeepSweVersion}
                 version={deepSweVersion}
@@ -486,7 +490,7 @@ export const HomePage = () => {
 
             {frontierCodeQuery.isSuccess && (
               <FrontierCodeDashboard
-                cursorModelPrices={cursorQuery.data}
+                grokBuildModelPrices={grokBuildQuery.data}
                 leaderboard={frontierCodeQuery.data}
                 onSubsetChange={setFrontierCodeSubset}
                 onVersionChange={setFrontierCodeVersion}

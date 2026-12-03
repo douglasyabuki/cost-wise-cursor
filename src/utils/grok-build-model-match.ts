@@ -1,35 +1,35 @@
 /**
- * Strategy used to match a benchmark model to a Cursor model.
+ * Strategy used to match a benchmark model to a Grok Build model.
  */
 export type ModelMatchStrategy = "exact" | "alias" | "token-order";
 
 /**
- * Describes a successful match between a benchmark model and a Cursor model.
+ * Describes a successful match between a benchmark model and a Grok Build model.
  *
  * @property benchmarkName - Original benchmark model name.
- * @property cursorModel - Matched Cursor model record.
- * @property cursorName - Cursor model name used for the match.
+ * @property grokBuildModel - Matched Grok Build model record.
+ * @property grokBuildName - Grok Build model name used for the match.
  * @property strategy - Matching strategy that produced the result.
  */
-export interface CursorModelMatch<T> {
-  cursorModel: T;
-  cursorName: string;
+export interface GrokBuildModelMatch<T> {
+  grokBuildModel: T;
+  grokBuildName: string;
   benchmarkName: string;
   strategy: ModelMatchStrategy;
 }
 
 /**
- * Benchmark row enriched with its corresponding Cursor model.
+ * Benchmark row enriched with its corresponding Grok Build model.
  *
- * @property cursorMatch - Matched Cursor model, or `null` when unmatched.
+ * @property grokBuildMatch - Matched Grok Build model, or `null` when unmatched.
  */
-export type CursorMatchedRow<Row extends { model: string }, T> = Row & {
-  cursorMatch: CursorModelMatch<T> | null;
+export type GrokBuildMatchedRow<Row extends { model: string }, T> = Row & {
+  grokBuildMatch: GrokBuildModelMatch<T> | null;
 };
 
-interface CursorModelCandidate<T> {
-  cursorModel: T;
-  cursorName: string;
+interface GrokBuildModelCandidate<T> {
+  grokBuildModel: T;
+  grokBuildName: string;
   normalizedName: string;
   signature: string;
 }
@@ -37,16 +37,16 @@ interface CursorModelCandidate<T> {
 /**
  * Explicit mappings for benchmark model names whose names differ semantically.
  *
- * Keys use a benchmark format. Values use the normalized Cursor format.
+ * Keys use a benchmark format. Values use the normalized Grok Build format.
  */
-const CURSOR_NAME_BY_BENCHMARK_NAME: Readonly<Record<string, string>> = {
+const GROK_BUILD_NAME_BY_BENCHMARK_NAME: Readonly<Record<string, string>> = {
   "gemini-3-1-pro-preview": "gemini-3-1-pro",
 };
 
 /**
  * Converts a model name into a lowercase, hyphen-separated identifier.
  *
- * @param modelName - Model name from a benchmark or Cursor.
+ * @param modelName - Model name from a benchmark or Grok Build.
  * @returns Normalized model name.
  *
  * @example
@@ -83,28 +83,28 @@ const createModelSignature = (normalizedName: string): string => {
 };
 
 /**
- * Creates a complete Cursor model match from a candidate.
+ * Creates a complete Grok Build model match from a candidate.
  *
- * @param candidate - Matched Cursor model candidate.
+ * @param candidate - Matched Grok Build model candidate.
  * @param benchmarkName - Original benchmark model name.
  * @param strategy - Strategy used to find the match.
- * @returns Complete Cursor model match.
+ * @returns Complete Grok Build model match.
  */
-const createCursorModelMatch = <T>(
-  candidate: CursorModelCandidate<T>,
+const createGrokBuildModelMatch = <T>(
+  candidate: GrokBuildModelCandidate<T>,
   benchmarkName: string,
   strategy: ModelMatchStrategy,
-): CursorModelMatch<T> => {
+): GrokBuildModelMatch<T> => {
   return {
-    cursorModel: candidate.cursorModel,
-    cursorName: candidate.cursorName,
+    grokBuildModel: candidate.grokBuildModel,
+    grokBuildName: candidate.grokBuildName,
     benchmarkName,
     strategy,
   };
 };
 
 /**
- * Finds the corresponding Cursor model for a benchmark model name.
+ * Finds the corresponding Grok Build model for a benchmark model name.
  *
  * Matching order:
  * 1. Exact normalized name
@@ -112,29 +112,29 @@ const createCursorModelMatch = <T>(
  * 3. Same identity tokens and version, with different token order
  *
  * @param benchmarkName - Canonical benchmark model name.
- * @param cursorModels - Cursor model records.
- * @param getCursorName - Returns the name from a Cursor model record.
- * @returns The matched Cursor model and strategy, or `null`.
+ * @param grokBuildModels - Grok Build model records.
+ * @param getGrokBuildName - Returns the name from a Grok Build model record.
+ * @returns The matched Grok Build model and strategy, or `null`.
  */
-export const matchCursorModel = <T>(
+export const matchGrokBuildModel = <T>(
   benchmarkName: string,
-  cursorModels: readonly T[],
-  getCursorName: (model: T) => string,
-): CursorModelMatch<T> | null => {
+  grokBuildModels: readonly T[],
+  getGrokBuildName: (model: T) => string,
+): GrokBuildModelMatch<T> | null => {
   const normalizedBenchmarkName = normalizeModelName(benchmarkName);
 
   if (!normalizedBenchmarkName) {
     return null;
   }
 
-  const candidates: CursorModelCandidate<T>[] = cursorModels.map(
-    (cursorModel) => {
-      const cursorName = getCursorName(cursorModel);
-      const normalizedName = normalizeModelName(cursorName);
+  const candidates: GrokBuildModelCandidate<T>[] = grokBuildModels.map(
+    (grokBuildModel) => {
+      const grokBuildName = getGrokBuildName(grokBuildModel);
+      const normalizedName = normalizeModelName(grokBuildName);
 
       return {
-        cursorModel,
-        cursorName,
+        grokBuildModel,
+        grokBuildName,
         normalizedName,
         signature: createModelSignature(normalizedName),
       };
@@ -146,10 +146,10 @@ export const matchCursorModel = <T>(
   );
 
   if (exactMatch) {
-    return createCursorModelMatch(exactMatch, benchmarkName, "exact");
+    return createGrokBuildModelMatch(exactMatch, benchmarkName, "exact");
   }
 
-  const alias = CURSOR_NAME_BY_BENCHMARK_NAME[normalizedBenchmarkName];
+  const alias = GROK_BUILD_NAME_BY_BENCHMARK_NAME[normalizedBenchmarkName];
 
   if (alias) {
     const aliasMatch = candidates.find(
@@ -157,7 +157,7 @@ export const matchCursorModel = <T>(
     );
 
     if (aliasMatch) {
-      return createCursorModelMatch(aliasMatch, benchmarkName, "alias");
+      return createGrokBuildModelMatch(aliasMatch, benchmarkName, "alias");
     }
   }
 
@@ -182,26 +182,30 @@ export const matchCursorModel = <T>(
     return null;
   }
 
-  return createCursorModelMatch(signatureMatch, benchmarkName, "token-order");
+  return createGrokBuildModelMatch(
+    signatureMatch,
+    benchmarkName,
+    "token-order",
+  );
 };
 
 /**
- * Matches Cursor models to benchmark leaderboard rows.
+ * Matches Grok Build models to benchmark leaderboard rows.
  *
  * Each unique benchmark model is matched once, while every returned row
- * receives the same stable `cursorMatch` property.
+ * receives the same stable `grokBuildMatch` property.
  *
  * @param rows - Benchmark leaderboard rows.
- * @param cursorModels - Cursor model records.
- * @param getCursorName - Returns the name from a Cursor model record.
- * @returns Leaderboard rows with their Cursor match or `null`.
+ * @param grokBuildModels - Grok Build model records.
+ * @param getGrokBuildName - Returns the name from a Grok Build model record.
+ * @returns Leaderboard rows with their Grok Build match or `null`.
  */
 export const matchLeaderboardRows = <Row extends { model: string }, T>(
   rows: readonly Row[],
-  cursorModels: readonly T[],
-  getCursorName: (model: T) => string,
-): CursorMatchedRow<Row, T>[] => {
-  const matchesByModel = new Map<string, CursorModelMatch<T> | null>();
+  grokBuildModels: readonly T[],
+  getGrokBuildName: (model: T) => string,
+): GrokBuildMatchedRow<Row, T>[] => {
+  const matchesByModel = new Map<string, GrokBuildModelMatch<T> | null>();
 
   rows.forEach((row) => {
     if (matchesByModel.has(row.model)) {
@@ -210,32 +214,35 @@ export const matchLeaderboardRows = <Row extends { model: string }, T>(
 
     matchesByModel.set(
       row.model,
-      matchCursorModel(row.model, cursorModels, getCursorName),
+      matchGrokBuildModel(row.model, grokBuildModels, getGrokBuildName),
     );
   });
 
   return rows.map((row) => ({
     ...row,
-    cursorMatch: matchesByModel.get(row.model) ?? null,
+    grokBuildMatch: matchesByModel.get(row.model) ?? null,
   }));
 };
 
 /**
- * Prepares the Cursor models preset from benchmark rows with catalog matches.
+ * Prepares the Grok Build models preset from benchmark rows with catalog matches.
  * @param rows - Benchmark configurations enriched by `matchLeaderboardRows`.
  * @returns Matched configuration IDs and the number of distinct matched models.
  */
-export const getCursorFilterConfigs = (
-  rows: readonly CursorMatchedRow<{ config: string; model: string }, unknown>[],
+export const getGrokBuildFilterConfigs = (
+  rows: readonly GrokBuildMatchedRow<
+    { config: string; model: string },
+    unknown
+  >[],
 ) => {
-  const cursorConfigs = new Set<string>();
-  const cursorModels = new Set<string>();
+  const grokBuildConfigs = new Set<string>();
+  const grokBuildModels = new Set<string>();
 
   for (const row of rows) {
-    if (!row.cursorMatch) continue;
-    cursorConfigs.add(row.config);
-    cursorModels.add(row.model);
+    if (!row.grokBuildMatch) continue;
+    grokBuildConfigs.add(row.config);
+    grokBuildModels.add(row.model);
   }
 
-  return { cursorConfigs, cursorMatchedCount: cursorModels.size };
+  return { grokBuildConfigs, grokBuildMatchedCount: grokBuildModels.size };
 };

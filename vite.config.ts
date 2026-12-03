@@ -34,7 +34,7 @@ export default defineConfig({
 
   server: {
     proxy: {
-      "^/cursor-docs/docs/models-and-pricing\\.md$": {
+      "^/grok-build-docs/models-and-pricing\\.md$": {
         target: "https://docs.grok.com",
         changeOrigin: true,
         secure: true,

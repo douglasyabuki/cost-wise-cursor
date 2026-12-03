@@ -1,18 +1,14 @@
-# Cost Wise Cursor
+# Agent Model Guide
 
-This application helps Cursor users compare available AI models across coding benchmarks, including performance and cost efficiency.
+Agent Model Guide helps you choose a model for Grok Build by putting its model
+catalog and pricing alongside five coding benchmarks. The app helps you answer
+three questions.
 
-The app combines five coding benchmarks with Cursor's model catalog and pricing
-documentation. This makes it easier to answer questions
-such as:
-
-- Which high-performing models are available in Cursor?
+- Which high-performing models are available in Grok Build?
 - How does each model perform across benchmark versions and reasoning efforts?
-- How does performance change with reasoning effort?
 - Which models provide the best balance of score and benchmark resource use?
 
-Cost Wise Cursor is an independent comparison tool. It is not affiliated with Cursor,
-Datacurve, or any model provider.
+Agent Model Guide is an independent comparison tool.
 
 ## Data sources
 
@@ -49,7 +45,7 @@ Average API-equivalent cost uses the completed tasks with a reported price.
 from Datacurve. It evaluates coding agents on original, long-running engineering
 tasks across multiple repositories and languages.
 
-Cost Wise Cursor uses the DeepSWE leaderboard data for:
+Agent Model Guide uses the DeepSWE leaderboard data for:
 
 - Pass@1 performance scores and confidence intervals
 - Average cost per completed benchmark task
@@ -71,7 +67,7 @@ Leaderboard data:
 
 [FrontierCode](https://cognition.com/frontiercode) grades patches for
 maintainer-designed tasks using tests and a weighted mergeability rubric.
-Missing a blocking criterion earns zero. Cost Wise Cursor loads three published
+Missing a blocking criterion earns zero. Agent Model Guide loads three published
 leaderboard documents:
 
 - [FrontierCode 2.0 leaderboard JSON](https://cognition.com/data/frontier-code-2.0/data.json)
@@ -97,47 +93,40 @@ FrontierCode scores and DeepSWE Pass@1 scores are different benchmark
 measures. They should be compared within their own dashboard, not treated as
 the same metric.
 
-### Cursor models and pricing
+### Grok Build models and pricing
 
 [Grok Build's Models & Pricing documentation](https://docs.grok.com/build/agents-window/models-and-pricing)
 is the current source for model availability and per-token pricing.
 
-Cost Wise Cursor uses this documentation for:
+The app reads the following catalog details:
 
-- Cursor model names and providers
+- Model names and providers
 - Input-token prices per million tokens
 - Cache-write and cache-read prices per million tokens
 - Output-token prices per million tokens
 - Included and third-party model availability
 
-Cursor pricing is not a single flat model price. Input, cached input, cache
-writes, and output can have different rates. Cursor also separates some models
-into different usage pools. Refer to the official documentation before making a
-billing decision.
+Current subscriptions provide a weekly usage pool for included models.
+Eligible plans bill third-party models separately. Published rates can differ
+for input, cache reads, cache writes, and output.
 
 ## How the data is combined
 
-Each benchmark and Cursor use different naming formats. For example:
+Benchmarks and the Grok Build catalog can format the same model name
+differently. For example, `gemini-3-1-pro-preview` matches `Gemini 3.1 Pro`.
 
-| DeepSWE            | Cursor             |
-| ------------------ | ------------------ |
-| `gpt-5-6-luna`     | `GPT-5.6 Luna`     |
-| `claude-opus-5`    | `Claude Opus 5`    |
-| `gemini-3-7-flash` | `Gemini 3.7 Flash` |
+The app matches benchmark results to the catalog in these steps:
 
-The matching pipeline for either benchmark:
-
-1. Fetches the selected benchmark data through its same-origin route.
-2. Fetches and parses Cursor's model-pricing documentation.
+1. Fetches the selected benchmark data.
+2. Fetches and parses the Grok Build model-pricing documentation.
 3. Normalizes capitalization, punctuation, spacing, and version separators.
 4. Tries an exact normalized match.
 5. Applies explicit aliases for known naming differences.
 6. Tries a token-order match while preserving model-version order.
 7. Rejects ambiguous matches instead of guessing.
 
-This produces leaderboard rows with optional Cursor metadata. Unmatched models
-remain available in the general leaderboard but are excluded by Cursor-only
-filters.
+Matched rows get Grok Build catalog metadata. The full leaderboard includes
+unmatched models.
 
 ## Filters and visualizations
 
@@ -152,7 +141,7 @@ DeepSWE has `v1` and `v1.1` version controls. FrontierCode adds `v2.0` and
 shows a subset control for `v1` and `v1.1`.
 
 The configuration menu supports individual models and reasoning-effort levels.
-The **Cursor models** preset selects all configurations for models matched to
+The **Grok Build models** preset selects all configurations for models matched to
 the catalog.
 
 ### DeepSWE efficiency chart
@@ -209,7 +198,7 @@ filter, which keeps both visualizations in sync. The complete column set stays
 available on small screens through horizontal scrolling.
 
 The cost-efficiency score uses DeepSWE's observed benchmark cost. It is not an
-estimate of the cost of running the model in Cursor.
+estimate of the cost of running the model in Grok Build.
 
 FrontierCode's table does not show confidence intervals because the source does
 not provide confidence bounds. Its Best view selects the configuration with the
@@ -293,7 +282,7 @@ proxy routes:
 
 | Local route        | Upstream source                  |
 | ------------------ | -------------------------------- |
-| `/cursor-docs/docs/models-and-pricing.md` | `https://docs.grok.com/build/agents-window/models-and-pricing.md` |
+| `/grok-build-docs/models-and-pricing.md` | `https://docs.grok.com/build/agents-window/models-and-pricing.md` |
 | `/deep-swe/*`      | `https://deepswe.datacurve.ai/*` |
 | `/frontier-code/*` | `https://cognition.com/*`        |
 | `/api/ai-coding-daily` | `https://aicodingdaily.com/mcp/leaderboard` via a Vercel Function |
@@ -317,19 +306,18 @@ development and production.
 
 ## Data freshness and limitations
 
-- Cursor's pricing page is documentation, not a versioned public pricing API.
-  Its headings, tables, notes, and URLs can change.
+- Grok Build can update the headings, pricing formats, and URLs in its model
+  documentation.
 - DeepSWE leaderboard files can add models, configurations, fields, or benchmark
   versions.
 - Model matching is conservative. A newly renamed model can remain unmatched
   until its normalization or alias is updated.
-- DeepSWE performance and cost are measured with its benchmark harness, not
-  Cursor's agent implementation.
-- DeepSWE average task cost describes benchmark runs. Actual Cursor usage varies
+- DeepSWE measures performance and cost with its own benchmark harness.
+- DeepSWE average task cost describes benchmark runs. Actual Grok Build usage varies
   with prompt size, cached tokens, generated output, tools, reasoning effort,
   context length, plan rules, and pricing changes.
-- Cursor's per-token prices are reference metadata and should not be interpreted
-  as the cost DeepSWE observed during its benchmark runs.
+- Grok Build's per-token prices describe platform rates. DeepSWE reports the
+  observed cost of its benchmark runs.
 - FrontierCode score and pass-rate values come from Cognition's published
   benchmark data and can change when the upstream document changes.
 
@@ -338,9 +326,8 @@ control identifies it and allows a separate retry.
 
 ## Project goal
 
-Cost Wise Cursor does not try to declare one model universally best. Its goal
-is to make the trade-offs visible so you can filter Cursor-compatible models
-and pick the level of performance, cost, and agent usage that fits your work.
+Agent Model Guide helps you find a model available in Grok Build that fits your
+workload, reasoning needs, and budget.
 
 ## Attribution
 

@@ -1,7 +1,7 @@
 import type {
-  CursorModelPrice,
-  CursorUsagePool,
-} from "@/types-and-constants/cursor";
+  GrokBuildModelPrice,
+  GrokBuildUsagePool,
+} from "@/types-and-constants/grok-build";
 
 import {
   findSectionEnd,
@@ -18,20 +18,21 @@ interface PricingSection {
   fallbackProvider?: string;
   heading: RegExp;
   label: string;
-  usagePool: CursorUsagePool;
+  usagePool: GrokBuildUsagePool;
 }
 
 const PRICING_SECTIONS: readonly PricingSection[] = [
   {
-    heading: /^#{2,3}\s+(?:Cursor Models|Included models)\s*$/i,
-    label: "Cursor Models",
-    usagePool: "cursor-models",
+    // Older pricing tables used this alternate heading and omitted the provider.
+    heading: /^#{2,3}\s+(?:Included models|Cursor Models)\s*$/i,
+    label: "Included models",
+    usagePool: "included-models",
     fallbackProvider: "Cursor",
   },
   {
     heading: /^###\s+Model pricing\s*$/i,
-    label: "Other Models",
-    usagePool: "other-models",
+    label: "Third-party models",
+    usagePool: "third-party-models",
   },
 ];
 
@@ -64,7 +65,7 @@ const getCell = (
 /**
  * Resolves the column containing the model name.
  *
- * Cursor's tables may call this column either "Model" or "Name".
+ * Pricing tables may call this column either "Model" or "Name".
  *
  * @param columnIndex - Mapping between column names and positions.
  * @param sectionLabel - Section name used in error messages.
@@ -100,8 +101,8 @@ const parsePricingList = (
   lines: readonly string[],
   start: number,
   section: PricingSection,
-): CursorModelPrice[] => {
-  const results: CursorModelPrice[] = [];
+): GrokBuildModelPrice[] => {
+  const results: GrokBuildModelPrice[] = [];
 
   for (const [offset, line] of lines.entries()) {
     const item = line.trim();
@@ -139,7 +140,7 @@ const parsePricingList = (
 /**
  * Parses one section of model prices, accepting Markdown tables and lists.
  *
- * @param lines - Cursor Markdown split into lines.
+ * @param lines - Pricing Markdown split into lines.
  * @param section - Pricing-section definition.
  * @returns Models parsed from the section.
  * @throws {Error} If the section or its pricing has an unexpected structure.
@@ -147,7 +148,7 @@ const parsePricingList = (
 const parsePricingSection = (
   lines: readonly string[],
   section: PricingSection,
-): CursorModelPrice[] => {
+): GrokBuildModelPrice[] => {
   const sectionStart = lines.findIndex((line) =>
     section.heading.test(line.trim()),
   );
@@ -192,7 +193,7 @@ const parsePricingSection = (
     throw new Error(`Missing pricing column "provider" in ${section.label}`);
   }
 
-  const results: CursorModelPrice[] = [];
+  const results: GrokBuildModelPrice[] = [];
 
   // Skip the table header and separator rows.
   for (let index = tableStart + 2; index < sectionEnd; index++) {
@@ -251,16 +252,16 @@ const parsePricingSection = (
 /**
  * Extracts model prices from the included and third-party pricing sections.
  *
- * Accepts the current Grok Build pricing lists and the earlier Cursor tables.
+ * Accepts the current Grok Build pricing lists and legacy pricing tables.
  *
  * @param markdown - The complete models-and-pricing Markdown document.
- * @returns Models from both Cursor pricing pools.
+ * @returns Included and third-party models with their per-token rates.
  * @throws {Error} If a pricing section, column, row, or price does not
  * match the expected format.
  */
-export const parseCursorModelPrices = (
+export const parseGrokBuildModelPrices = (
   markdown: string,
-): CursorModelPrice[] => {
+): GrokBuildModelPrice[] => {
   const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
 
   const results = PRICING_SECTIONS.flatMap((section) =>

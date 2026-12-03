@@ -37,7 +37,7 @@ export const formatLeaderboardCost = (cost: number): string =>
   costFormatter.format(cost);
 
 /**
- * Normalizes known model labels for grouping, colors, and Cursor matching.
+ * Normalizes known model labels for grouping, colors, and Grok Build matching.
  * @param name - Published display label.
  * @param isAnthropic - Whether the publisher identifies the model as Anthropic.
  * @returns A known family label or the original model name.

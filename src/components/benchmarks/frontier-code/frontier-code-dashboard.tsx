@@ -8,17 +8,13 @@ import { ModelConfigurationFilter } from "@/components/benchmarks/filters/model-
 import { ModelEfficiencyToggle } from "@/components/benchmarks/filters/model-efficiency-toggle";
 import { FrontierCodeEfficiencyChart } from "@/components/benchmarks/frontier-code/frontier-code-efficiency-chart";
 import { FrontierCodePerformanceRanking } from "@/components/benchmarks/frontier-code/frontier-code-performance-ranking";
-import type { CursorModelPrice } from "@/types-and-constants/cursor";
 import type {
   FrontierCodeLeaderboard,
   FrontierCodeLeaderboardRow,
   FrontierCodeSubset,
   FrontierCodeVersion,
 } from "@/types-and-constants/frontier-code";
-import {
-  getCursorFilterConfigs,
-  matchLeaderboardRows,
-} from "@/utils/cursor-model-match";
+import type { GrokBuildModelPrice } from "@/types-and-constants/grok-build";
 import {
   compareFrontierCodeModelNames,
   formatFrontierCodeSubset,
@@ -26,15 +22,19 @@ import {
   getFrontierCodeRows,
 } from "@/utils/frontier-code";
 import {
+  getGrokBuildFilterConfigs,
+  matchLeaderboardRows,
+} from "@/utils/grok-build-model-match";
+import {
   getLessEfficientConfigIds,
   type ModelEfficiencyCandidate,
 } from "@/utils/model-efficiency";
 
 /**
- * FrontierCode data and controlled version and subset selection with optional Cursor pricing.
+ * FrontierCode data and controlled version and subset selection with optional Grok Build pricing.
  * Configuration filters are managed locally for each version/subset combination.
  *
- * @property cursorModelPrices - Optional Cursor model pricing records for availability matching.
+ * @property grokBuildModelPrices - Optional Grok Build model pricing records for availability matching.
  * @property leaderboard - Parsed FrontierCode leaderboard data.
  * @property version - Currently selected benchmark version.
  * @property subset - Preferred task subset, with Main used when it is unavailable.
@@ -42,7 +42,7 @@ import {
  * @property onSubsetChange - Called when the selected subset changes.
  */
 export interface FrontierCodeDashboardProps {
-  cursorModelPrices?: readonly CursorModelPrice[];
+  grokBuildModelPrices?: readonly GrokBuildModelPrice[];
   leaderboard: FrontierCodeLeaderboard;
   version: FrontierCodeVersion;
   subset: FrontierCodeSubset;
@@ -107,11 +107,11 @@ const groupRowsByModel = (
  * Configuration selection is kept independently for every version/subset
  * combination. The charts share the resulting filtered rows.
  *
- * @param props - FrontierCode data, controls, and Cursor pricing records.
+ * @param props - FrontierCode data, controls, and Grok Build pricing records.
  * @returns FrontierCode controls and visualizations.
  */
 export const FrontierCodeDashboard = ({
-  cursorModelPrices,
+  grokBuildModelPrices,
   leaderboard,
   onSubsetChange,
   onVersionChange,
@@ -130,13 +130,13 @@ export const FrontierCodeDashboard = ({
     () =>
       matchLeaderboardRows(
         rows,
-        cursorModelPrices ?? [],
-        (cursorModel) => cursorModel.model,
+        grokBuildModelPrices ?? [],
+        (grokBuildModel) => grokBuildModel.model,
       ),
-    [cursorModelPrices, rows],
+    [grokBuildModelPrices, rows],
   );
-  const cursorFilterConfigs = useMemo(
-    () => getCursorFilterConfigs(matchedRows),
+  const grokBuildFilterConfigs = useMemo(
+    () => getGrokBuildFilterConfigs(matchedRows),
     [matchedRows],
   );
   const configModels = useMemo(
@@ -384,12 +384,12 @@ export const FrontierCodeDashboard = ({
           />
 
           <ModelConfigurationFilter
-            cursorMatchedCount={cursorFilterConfigs.cursorMatchedCount}
+            grokBuildMatchedCount={grokBuildFilterConfigs.grokBuildMatchedCount}
             hiddenConfigIds={hiddenConfigIds}
             models={configModels}
             onHideAll={() => handleSelectConfigs(new Set())}
-            onSelectCursorModels={() =>
-              handleSelectConfigs(cursorFilterConfigs.cursorConfigs)
+            onSelectGrokBuildModels={() =>
+              handleSelectConfigs(grokBuildFilterConfigs.grokBuildConfigs)
             }
             onShowAll={() =>
               handleSelectConfigs(new Set(matchedRows.map((row) => row.config)))

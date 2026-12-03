@@ -5,7 +5,7 @@ import {
 
 /**
  * Displays Terminal-Bench 4.1 accuracy and average benchmark cost per trial.
- * @param props - Published snapshot and optional Cursor catalog.
+ * @param props - Published snapshot and optional Grok Build catalog.
  * @returns The Terminal-Bench chart, configuration filters, and ranking.
  */
 export const TerminalBenchDashboard = (

@@ -9,22 +9,22 @@ import {
 import { ModelEfficiencyToggle } from "@/components/benchmarks/filters/model-efficiency-toggle";
 import { CostLeaderboardRanking } from "@/components/benchmarks/ranking/cost-leaderboard-ranking";
 import type { CostLeaderboard } from "@/types-and-constants/cost-leaderboard";
-import type { CursorModelPrice } from "@/types-and-constants/cursor";
-import {
-  getCursorFilterConfigs,
-  matchLeaderboardRows,
-} from "@/utils/cursor-model-match";
+import type { GrokBuildModelPrice } from "@/types-and-constants/grok-build";
 import { getReasoningEffortOrder } from "@/utils/deep-swe";
+import {
+  getGrokBuildFilterConfigs,
+  matchLeaderboardRows,
+} from "@/utils/grok-build-model-match";
 import { getLessEfficientConfigIds } from "@/utils/model-efficiency";
 
 /**
  * Live data supplied to a source-specific cost dashboard.
  * @property leaderboard - Validated configurations, timestamps, and benchmark metrics.
- * @property cursorModelPrices - Optional Cursor catalog used for the availability preset.
+ * @property grokBuildModelPrices - Optional Grok Build catalog used for the availability preset.
  */
 export interface CostLeaderboardDashboardProps {
   leaderboard: CostLeaderboard;
-  cursorModelPrices?: readonly CursorModelPrice[];
+  grokBuildModelPrices?: readonly GrokBuildModelPrice[];
 }
 
 /** Metric labels, chart copy, and optional ranking preferences for a source. */
@@ -41,11 +41,11 @@ interface DashboardProps extends CostLeaderboardDashboardProps {
 
 const getConfigurations = (
   rows: CostLeaderboard["rows"],
-  cursorModelPrices: readonly CursorModelPrice[] | undefined,
+  grokBuildModelPrices: readonly GrokBuildModelPrice[] | undefined,
 ) => {
   const matched = matchLeaderboardRows(
     rows,
-    cursorModelPrices ?? [],
+    grokBuildModelPrices ?? [],
     (model) => model.model,
   );
   const optionsByModel = new Map<string, ModelConfigurationOption[]>();
@@ -80,7 +80,7 @@ const getConfigurations = (
   return {
     configurations,
     models,
-    ...getCursorFilterConfigs(matched),
+    ...getGrokBuildFilterConfigs(matched),
     chartConfigs: configurations
       .filter((row) => row.cost !== null && row.cost > 0)
       .map((row) => ({
@@ -95,7 +95,7 @@ const getConfigurations = (
 
 /**
  * Renders a benchmark's chart, ranking, and shared configuration filters.
- * @param props - Source-specific metadata and the loaded benchmark and Cursor datasets.
+ * @param props - Source-specific metadata and the loaded benchmark and Grok Build datasets.
  * @returns A dashboard with local selection state, initially showing all configurations.
  */
 export const CostLeaderboardDashboard = ({
@@ -108,7 +108,7 @@ export const CostLeaderboardDashboard = ({
   sampleLabel,
   formatScore,
   leaderboard,
-  cursorModelPrices,
+  grokBuildModelPrices,
 }: DashboardProps) => {
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -117,12 +117,12 @@ export const CostLeaderboardDashboard = ({
   const {
     configurations,
     models,
-    cursorConfigs,
-    cursorMatchedCount,
+    grokBuildConfigs,
+    grokBuildMatchedCount,
     chartConfigs,
   } = useMemo(
-    () => getConfigurations(leaderboard.rows, cursorModelPrices),
-    [leaderboard.rows, cursorModelPrices],
+    () => getConfigurations(leaderboard.rows, grokBuildModelPrices),
+    [leaderboard.rows, grokBuildModelPrices],
   );
   const selectedRows = useMemo(
     () => configurations.filter((row) => !excluded.has(row.config)),
@@ -170,11 +170,11 @@ export const CostLeaderboardDashboard = ({
           showMoreEfficientOnly={efficientOnly}
         />
         <ModelConfigurationFilter
-          cursorMatchedCount={cursorMatchedCount}
+          grokBuildMatchedCount={grokBuildMatchedCount}
           hiddenConfigIds={hiddenConfigIds}
           models={models}
           onHideAll={() => selectConfigs(new Set())}
-          onSelectCursorModels={() => selectConfigs(cursorConfigs)}
+          onSelectGrokBuildModels={() => selectConfigs(grokBuildConfigs)}
           onShowAll={() => setExcluded(new Set())}
           onToggleLevels={(configs, levels) =>
             setExcluded((current) => {

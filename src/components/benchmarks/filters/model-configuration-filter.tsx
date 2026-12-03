@@ -50,27 +50,27 @@ export interface ModelConfigurationGroup {
 }
 
 /**
- * Prepared model groups and controlled configuration selection with a Cursor preset.
+ * Prepared model groups and controlled configuration selection with a Grok Build preset.
  * All selection values and callbacks are required; search and menu state are local.
  *
- * @property cursorMatchedCount - Number of models matched to the Cursor catalog.
+ * @property grokBuildMatchedCount - Number of models matched to the Grok Build catalog.
  * @property hiddenConfigIds - Configuration ids hidden by the efficiency view.
  * @property models - Prepared model groups and configuration options.
  * @property selectedConfigs - Configuration ids currently selected by the user.
  * @property totalCount - Total number of available configurations.
- * @property onSelectCursorModels - Selects all configurations for matched models.
+ * @property onSelectGrokBuildModels - Selects all configurations for matched models.
  * @property onToggleModel - Toggles every configuration for one model.
  * @property onToggleLevels - Applies the selected levels for one model.
  * @property onShowAll - Selects every available configuration.
  * @property onHideAll - Clears the current configuration selection.
  */
 export interface ModelConfigurationFilterProps {
-  cursorMatchedCount: number;
+  grokBuildMatchedCount: number;
   hiddenConfigIds: ReadonlySet<string>;
   models: readonly ModelConfigurationGroup[];
   selectedConfigs: ReadonlySet<string>;
   totalCount: number;
-  onSelectCursorModels: () => void;
+  onSelectGrokBuildModels: () => void;
   onToggleModel: (configs: readonly string[]) => void;
   onToggleLevels: (
     configs: readonly string[],
@@ -97,12 +97,12 @@ const formatEffortLabel = (effort: string): string => {
  * @returns A searchable menu with labeled controls and instance-specific checkbox IDs.
  */
 export const ModelConfigurationFilter = ({
-  cursorMatchedCount,
+  grokBuildMatchedCount,
   hiddenConfigIds,
   models,
   selectedConfigs,
   totalCount,
-  onSelectCursorModels,
+  onSelectGrokBuildModels,
   onToggleModel,
   onToggleLevels,
   onShowAll,
@@ -144,17 +144,17 @@ export const ModelConfigurationFilter = ({
         <DropdownMenuSeparator />
 
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Cursor availability</DropdownMenuLabel>
+          <DropdownMenuLabel>Grok Build availability</DropdownMenuLabel>
           <div className="grid px-2 pb-2">
             <Button
-              aria-label={`Select ${cursorMatchedCount} Cursor models`}
-              disabled={cursorMatchedCount === 0}
-              onClick={onSelectCursorModels}
+              aria-label={`Select ${grokBuildMatchedCount} Grok Build models`}
+              disabled={grokBuildMatchedCount === 0}
+              onClick={onSelectGrokBuildModels}
               size="sm"
               type="button"
               variant="outline"
             >
-              Cursor models
+              Grok Build models
             </Button>
           </div>
         </DropdownMenuGroup>

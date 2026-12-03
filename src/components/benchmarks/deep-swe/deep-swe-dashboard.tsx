@@ -8,38 +8,38 @@ import {
 } from "@/components/benchmarks/filters/benchmark-toggle-filter";
 import { ModelConfigurationFilter } from "@/components/benchmarks/filters/model-configuration-filter";
 import { ModelEfficiencyToggle } from "@/components/benchmarks/filters/model-efficiency-toggle";
-import type { CursorModelPrice } from "@/types-and-constants/cursor";
 import type {
   DeepSweLeaderboard,
   DeepSweLeaderboardRow,
   DeepSweVersion,
   EfficiencyMetric,
 } from "@/types-and-constants/deep-swe";
-import {
-  getCursorFilterConfigs,
-  matchLeaderboardRows,
-} from "@/utils/cursor-model-match";
+import type { GrokBuildModelPrice } from "@/types-and-constants/grok-build";
 import {
   compareModelNames,
   getReasoningEffort,
   getReasoningEffortOrder,
 } from "@/utils/deep-swe";
 import {
+  getGrokBuildFilterConfigs,
+  matchLeaderboardRows,
+} from "@/utils/grok-build-model-match";
+import {
   getLessEfficientConfigIds,
   type ModelEfficiencyCandidate,
 } from "@/utils/model-efficiency";
 
 /**
- * DeepSWE data and controlled version selection with optional Cursor pricing.
+ * DeepSWE data and controlled version selection with optional Grok Build pricing.
  * Configuration filters and the efficiency metric are managed locally.
  *
- * @property cursorModelPrices - Optional Cursor model pricing records for availability matching.
+ * @property grokBuildModelPrices - Optional Grok Build model pricing records for availability matching.
  * @property leaderboard - Parsed DeepSWE leaderboard data.
  * @property version - Currently selected benchmark version.
  * @property onVersionChange - Called when the selected version changes.
  */
 export interface DeepSweDashboardProps {
-  cursorModelPrices?: readonly CursorModelPrice[];
+  grokBuildModelPrices?: readonly GrokBuildModelPrice[];
   leaderboard: DeepSweLeaderboard;
   version: DeepSweVersion;
   onVersionChange: (version: DeepSweVersion) => void;
@@ -111,7 +111,7 @@ const groupRowsByModel = (
  * @returns Dashboard with configuration selection retained per version and cost as the initial metric.
  */
 export const DeepSweDashboard = ({
-  cursorModelPrices,
+  grokBuildModelPrices,
   leaderboard,
   version,
   onVersionChange,
@@ -121,14 +121,14 @@ export const DeepSweDashboard = ({
     () =>
       matchLeaderboardRows(
         leaderboard.rows,
-        cursorModelPrices ?? [],
-        (cursorModel) => cursorModel.model,
+        grokBuildModelPrices ?? [],
+        (grokBuildModel) => grokBuildModel.model,
       ),
-    [cursorModelPrices, leaderboard.rows],
+    [grokBuildModelPrices, leaderboard.rows],
   );
 
-  const cursorFilterConfigs = useMemo(
-    () => getCursorFilterConfigs(matchedRows),
+  const grokBuildFilterConfigs = useMemo(
+    () => getGrokBuildFilterConfigs(matchedRows),
     [matchedRows],
   );
 
@@ -363,12 +363,12 @@ export const DeepSweDashboard = ({
           />
 
           <ModelConfigurationFilter
-            cursorMatchedCount={cursorFilterConfigs.cursorMatchedCount}
+            grokBuildMatchedCount={grokBuildFilterConfigs.grokBuildMatchedCount}
             hiddenConfigIds={hiddenConfigIds}
             models={configModels}
             onHideAll={() => handleSelectConfigs(new Set())}
-            onSelectCursorModels={() =>
-              handleSelectConfigs(cursorFilterConfigs.cursorConfigs)
+            onSelectGrokBuildModels={() =>
+              handleSelectConfigs(grokBuildFilterConfigs.grokBuildConfigs)
             }
             onShowAll={() =>
               handleSelectConfigs(new Set(matchedRows.map((row) => row.config)))

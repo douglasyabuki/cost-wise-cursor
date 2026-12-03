@@ -5,7 +5,7 @@ import {
 
 /**
  * Displays native Ramp SWE-Bench v2.1 resolved rates and mean task costs.
- * @param props - Aggregated native results and optional Cursor catalog.
+ * @param props - Aggregated native results and optional Grok Build catalog.
  * @returns The Ramp SWE-Bench chart, configuration filters, and ranking.
  */
 export const RampSweBenchDashboard = (props: CostLeaderboardDashboardProps) => (

@@ -34,7 +34,7 @@
       "destination": "https://cognition.com/frontiercode"
     },
     {
-      "source": "/cursor-docs/docs/models-and-pricing.md",
+      "source": "/grok-build-docs/models-and-pricing.md",
       "destination": "https://docs.grok.com/build/agents-window/models-and-pricing.md"
     }
   ]

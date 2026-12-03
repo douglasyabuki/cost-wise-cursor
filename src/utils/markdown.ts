@@ -151,7 +151,7 @@ export const parseModelCell = (
 };
 
 /**
- * Converts the limited inline Markdown used by Cursor's pricing table
+ * Converts the limited inline Markdown used by Grok Build's pricing table
  * into plain text.
  *
  * The conversion handles images, links, inline code, bold text, and
