@@ -1,11 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" fill="none">
   <title>Agent Model Guide</title>
-  <g stroke="#a1a1aa" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 14v38h40" stroke-width="4"/>
-    <g stroke-width="2">
-      <path d="M26 29h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-4m3-10v12"/>
-      <path d="M39 15h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-4m3-10v12"/>
-      <path d="M52 37h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-4m3-10v12"/>
-    </g>
+  <rect width="64" height="64" rx="15" fill="#b6ec3f"/>
+  <path d="M14 14v36h36" stroke="#14210a" stroke-opacity=".32" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#14210a">
+    <circle cx="23" cy="41" r="4.5"/>
+    <circle cx="33.5" cy="35" r="4.5"/>
+    <path d="M45 13.5 53.5 22 45 30.5 36.5 22Z"/>
   </g>
 </svg>
