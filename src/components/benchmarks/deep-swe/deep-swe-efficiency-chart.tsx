@@ -5,6 +5,7 @@ import {
   type EfficiencyChartSeries,
   ModelEfficiencyChart,
 } from "@/components/benchmarks/efficiency/model-efficiency-chart";
+import { benchmarkSources } from "@/types-and-constants/benchmark-sources";
 import type {
   DeepSweLeaderboardRow,
   DeepSweReasoningEffort,
@@ -15,7 +16,6 @@ import { calculateAxisTickStep } from "@/utils/chart";
 import {
   formatMetricTick,
   formatMetricValue,
-  getMetricAxisLabel,
   getMetricValue,
   getReasoningEffort,
   getReasoningEffortOrder,
@@ -66,6 +66,13 @@ const PREFERRED_LABEL_EFFORTS: Readonly<
 };
 const X_AXIS_PADDING_RATIO = 1.04;
 const X_AXIS_TARGET_TICK_COUNT = 6;
+const { scoreLabel, costLabel } = benchmarkSources["deep-swe"];
+const METRIC_AXIS_LABELS: Record<EfficiencyMetric, string> = {
+  cost: costLabel,
+  outputTokens: "Average output tokens",
+  agentSteps: "Average agent steps",
+};
+
 const METRIC_DESCRIPTIONS: Record<EfficiencyMetric, string> = {
   cost: "mean cost in USD",
   outputTokens: "mean output tokens",
@@ -204,7 +211,7 @@ export const DeepSweEfficiencyChart = ({
       key={`${version}-${metric}`}
       availableConfigs={availableConfigs}
       chartAriaDescription={description}
-      chartAriaLabel={`DeepSWE score by ${getMetricAxisLabel(metric)}`}
+      chartAriaLabel={`DeepSWE ${scoreLabel} by ${METRIC_AXIS_LABELS[metric]}`}
       emptyMessage="No data is available for the selected configurations and metric."
       formatXAxisTick={formatXAxisTick}
       formatXAxisValue={formatXAxisValue}
@@ -218,10 +225,10 @@ export const DeepSweEfficiencyChart = ({
       series={series}
       showAllPointLabels={showAllPointLabels}
       showModelLines={showModelLines}
-      xAxisLabel={getMetricAxisLabel(metric)}
+      xAxisLabel={METRIC_AXIS_LABELS[metric]}
       xAxisMaximum={metricAxis.maximum}
       xAxisTicks={metricAxis.ticks}
-      yAxisLabel="DeepSWE score"
+      yAxisLabel={scoreLabel}
     />
   );
 };

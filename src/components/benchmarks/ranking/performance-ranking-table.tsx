@@ -3,13 +3,11 @@ import { useTable } from "@tanstack/react-table";
 import { type ReactElement } from "react";
 
 import { performanceRankingTableFeatures } from "@/components/benchmarks/ranking/performance-ranking-table-config";
-import { ScoreAxis } from "@/components/benchmarks/ranking/score-axis";
 import {
   Table,
   TableBody,
   TableCaption,
   TableCell,
-  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -28,9 +26,7 @@ type PerformanceRankingTableRow = RowData & { config: string };
  * @property emptyMessage - Message rendered when no configurations are visible.
  * @property getRowId - Returns the stable configuration identifier for a row.
  * @property activeSelectedConfig - Active configuration used to apply selected-row state.
- * @property scoreAxisMaximum - Score-axis maximum in percentage points.
- * @property scoreTicks - Percentage tick values rendered below the score column.
- * @property scoreValueWidthClassName - Width class for the score value beside the bar.
+ * @property mobileLabels - Supplemental metric labels repeated in the mobile rows.
  * @property tableClassName - Minimum-width class for the benchmark table columns.
  */
 type PerformanceRankingTableProps<TRow extends PerformanceRankingTableRow> = {
@@ -44,9 +40,7 @@ type PerformanceRankingTableProps<TRow extends PerformanceRankingTableRow> = {
   emptyMessage: string;
   getRowId: (row: TRow) => string;
   activeSelectedConfig: string | null;
-  scoreAxisMaximum: number;
-  scoreTicks: readonly number[];
-  scoreValueWidthClassName: string;
+  mobileLabels?: Readonly<Partial<Record<string, string>>>;
   tableClassName: string;
 };
 
@@ -60,9 +54,9 @@ const getAriaSort = (
 };
 
 /**
- * Renders the shared sortable table, empty state, and score-axis footer.
+ * Renders the shared sortable table and empty state.
  *
- * @param props - Table data, columns, selection state, and axis configuration.
+ * @param props - Table data, columns, selection state, and mobile labels.
  * @returns A semantic sortable ranking table.
  */
 export const PerformanceRankingTable = <
@@ -75,9 +69,7 @@ export const PerformanceRankingTable = <
   data,
   emptyMessage,
   getRowId,
-  scoreAxisMaximum,
-  scoreTicks,
-  scoreValueWidthClassName,
+  mobileLabels,
   tableClassName,
 }: PerformanceRankingTableProps<TRow>): ReactElement => {
   const table = useTable({
@@ -92,17 +84,24 @@ export const PerformanceRankingTable = <
   const tableRows = table.getRowModel().rows;
 
   return (
-    <div className="border-border bg-card rounded-md border [&_:is(th,td)]:px-2.5">
-      <Table aria-labelledby={ariaLabelledBy} className={tableClassName}>
+    <div className="border-border bg-card min-w-0 rounded-md border">
+      <Table
+        aria-labelledby={ariaLabelledBy}
+        className={`ranking-table ${tableClassName}`}
+        role="table"
+      >
         <TableCaption className="sr-only">{caption}</TableCaption>
-        <TableHeader>
+        <TableHeader role="rowgroup">
           {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id}>
+            <TableRow key={headerGroup.id} role="row">
               {headerGroup.headers.map((header) => (
                 <TableHead
                   aria-sort={getAriaSort(header.column.getIsSorted())}
                   className="has-data-[compact-column]:w-px"
                   key={header.id}
+                  data-column={header.column.id}
+                  role="columnheader"
+                  scope="col"
                 >
                   {header.isPlaceholder ? null : (
                     <table.FlexRender header={header} />
@@ -112,11 +111,13 @@ export const PerformanceRankingTable = <
             </TableRow>
           ))}
         </TableHeader>
-        <TableBody>
+        <TableBody role="rowgroup">
           {tableRows.length === 0 ? (
-            <TableRow>
+            <TableRow role="row">
               <TableCell
-                className="text-muted-foreground h-36 text-center"
+                role="cell"
+                className="text-muted-foreground h-24 text-center"
+                data-column="empty"
                 colSpan={columns.length}
               >
                 {emptyMessage}
@@ -131,30 +132,29 @@ export const PerformanceRankingTable = <
                     : undefined
                 }
                 key={row.id}
+                role="row"
               >
-                {row.getAllCells().map((cell) => (
-                  <TableCell key={cell.id}>
-                    <table.FlexRender cell={cell} />
-                  </TableCell>
-                ))}
+                {row.getAllCells().map((cell) => {
+                  const id = cell.column.id;
+                  const label = mobileLabels?.[id];
+                  return (
+                    <TableCell data-column={id} key={cell.id} role="cell">
+                      {label && (
+                        <span
+                          aria-hidden="true"
+                          className="text-muted-foreground block text-xs md:hidden"
+                        >
+                          {label}
+                        </span>
+                      )}
+                      <table.FlexRender cell={cell} />
+                    </TableCell>
+                  );
+                })}
               </TableRow>
             ))
           )}
         </TableBody>
-        {tableRows.length > 0 ? (
-          <TableFooter>
-            <TableRow>
-              <TableCell />
-              <TableCell>
-                <div className="flex min-w-64 gap-3">
-                  <ScoreAxis maximum={scoreAxisMaximum} ticks={scoreTicks} />
-                  <div className={scoreValueWidthClassName} />
-                </div>
-              </TableCell>
-              <TableCell colSpan={Math.max(0, columns.length - 2)} />
-            </TableRow>
-          </TableFooter>
-        ) : null}
       </Table>
     </div>
   );

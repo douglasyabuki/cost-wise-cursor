@@ -385,25 +385,6 @@ export const getMetricValue = (
 };
 
 /**
- * Returns the axis label for an efficiency metric.
- *
- * @param metric - Selected efficiency metric.
- * @returns Human-readable axis label.
- */
-export const getMetricAxisLabel = (metric: EfficiencyMetric): string => {
-  switch (metric) {
-    case "cost":
-      return "Average cost per task";
-
-    case "outputTokens":
-      return "Average output tokens";
-
-    case "agentSteps":
-      return "Average agent steps";
-  }
-};
-
-/**
  * Formats an efficiency metric for an axis tick.
  *
  * @param metric - Selected metric.

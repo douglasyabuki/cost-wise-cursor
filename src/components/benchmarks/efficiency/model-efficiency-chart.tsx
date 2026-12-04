@@ -444,7 +444,7 @@ export const ModelEfficiencyChart = ({
         </p>
       </div>
 
-      <div className="bg-card relative min-w-0 overflow-hidden rounded-md border">
+      <div className="bg-card has-[:focus-visible]:border-ring has-[:focus-visible]:ring-ring/50 relative min-w-0 overflow-hidden rounded-md border has-[:focus-visible]:ring-3">
         {showConfigurationDetails ? (
           <div className="text-muted-foreground pointer-events-none absolute inset-x-4 top-3 z-10 flex items-start justify-between gap-4 text-xs">
             <div role="status">
@@ -476,7 +476,7 @@ export const ModelEfficiencyChart = ({
             <Chart
               ariaDescription={chartAriaDescription}
               ariaLabel={chartAriaLabel}
-              className="w-full **:data-ts-focus-layer:pointer-events-none [&_path]:pointer-events-none [&_text]:pointer-events-none"
+              className="w-full outline-none **:data-ts-focus-layer:pointer-events-none [&_:focus]:outline-none [&_path]:pointer-events-none [&_text]:pointer-events-none"
               definition={definition}
               height={680}
               initialWidth={960}

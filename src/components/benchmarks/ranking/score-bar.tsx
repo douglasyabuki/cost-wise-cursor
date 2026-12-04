@@ -1,120 +1,97 @@
-import { type ReactElement } from "react";
-
+import { MeasurementValue } from "@/components/benchmarks/measurement-value";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { getModelColor } from "@/utils/model-colors";
 
-/**
- * A score bar's fractional lower and upper confidence bounds.
- *
- * @property lower - Lower fractional score bound.
- * @property upper - Upper fractional score bound.
- */
-export interface ScoreBarConfidenceBounds {
-  lower: number;
-  upper: number;
+interface ScoreBarProps {
+  model: string;
+  score: number;
+  value: string;
+  label?: string;
+  note?: string;
+  confidence?: { lower: number; upper: number };
 }
 
-/**
- * Properties for the reusable score bar.
- *
- * @property color - Color used for the score fill and marker.
- * @property confidenceBounds - Optional fractional bounds displayed in the marker tooltip.
- * @property confidenceStart - Optional lower percentage position for the interval whisker.
- * @property confidenceEnd - Optional upper percentage position for the interval whisker.
- * @property scorePosition - Percentage position of the score along the bar.
- */
-export interface ScoreBarProps {
-  color: string;
-  confidenceBounds?: ScoreBarConfidenceBounds;
-  confidenceStart?: number;
-  confidenceEnd?: number;
-  scorePosition: number;
-}
-
-/** Clamps a percentage position to the visible score-bar range. */
-const clampPosition = (position: number): number =>
-  Math.min(100, Math.max(0, position));
-
-/** Formats a fractional score as a percentage for the confidence tooltip. */
-const formatPercentage = (value: number): string =>
-  `${(value * 100).toFixed(1)}%`;
+const clampPercentage = (fraction: number): number =>
+  Math.min(100, Math.max(0, fraction * 100));
 
 /**
- * Renders a score bar with an optional confidence-interval whisker.
- *
- * @param props - Bar color, score position, and optional confidence bounds.
- * @returns A score bar whose marker exposes confidence bounds on hover and focus.
+ * Shows a benchmark score on a fixed 0–100 scale with the model's color.
+ * @param props - Model, fractional score, formatted value, and optional label,
+ * note, and fractional confidence bounds.
+ * @returns A visible score and a decorative bar. When bounds are supplied, a
+ * keyboard-focusable marker exposes the interval.
  */
 export const ScoreBar = ({
-  color,
-  confidenceBounds,
-  confidenceEnd,
-  confidenceStart,
-  scorePosition,
-}: ScoreBarProps): ReactElement => {
-  const clampedScorePosition = clampPosition(scorePosition);
-  const hasConfidenceBounds = confidenceBounds !== undefined;
-  const hasConfidenceWhisker =
-    confidenceStart !== undefined && confidenceEnd !== undefined;
-  const clampedConfidenceStart =
-    confidenceStart === undefined ? 0 : clampPosition(confidenceStart);
-  const clampedConfidenceEnd =
-    confidenceEnd === undefined ? 0 : clampPosition(confidenceEnd);
-  const confidenceLabel = hasConfidenceBounds
-    ? `${formatPercentage(confidenceBounds.lower)} – ${formatPercentage(confidenceBounds.upper)}`
-    : undefined;
+  model,
+  score,
+  value,
+  label,
+  note,
+  confidence,
+}: ScoreBarProps) => {
+  const color = getModelColor(model);
+  const position = clampPercentage(score);
   const markerClassName =
     "border-card absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2";
-  const markerStyle = {
-    backgroundColor: color,
-    left: `${clampedScorePosition}%`,
-  };
+  const markerStyle = { backgroundColor: color, left: `${position}%` };
+  const intervalLabel = confidence
+    ? `${(confidence.lower * 100).toFixed(1)}% – ${(confidence.upper * 100).toFixed(1)}%`
+    : "";
+  const start = confidence ? clampPercentage(confidence.lower) : 0;
+  const end = confidence ? clampPercentage(confidence.upper) : 0;
 
   return (
-    <div
-      aria-hidden={hasConfidenceBounds ? undefined : true}
-      className="relative h-5 min-w-36 flex-1"
-    >
-      <div className="bg-muted/50 absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-sm" />
-      <div
-        className="absolute top-1/2 left-0 h-2 -translate-y-1/2 rounded-sm transition-[width] duration-200"
-        style={{
-          backgroundColor: color,
-          width: `${clampedScorePosition}%`,
-        }}
-      />
-      {hasConfidenceWhisker ? (
+    <div className="flex min-w-0 flex-col">
+      {label && <span className="text-muted-foreground text-xs">{label}</span>}
+      <div className="flex min-w-0 items-center gap-2.5">
         <div
-          className="bg-foreground/80 absolute top-1/2 h-px -translate-y-1/2"
-          style={{
-            left: `${clampedConfidenceStart}%`,
-            width: `${Math.max(0, clampedConfidenceEnd - clampedConfidenceStart)}%`,
-          }}
+          aria-hidden={confidence ? undefined : true}
+          className="relative h-5 min-w-0 flex-1"
+          data-score-track=""
         >
-          <span className="bg-foreground/80 absolute top-1/2 left-0 h-2 w-px -translate-y-1/2" />
-          <span className="bg-foreground/80 absolute top-1/2 right-0 h-2 w-px -translate-y-1/2" />
-        </div>
-      ) : null}
-      {hasConfidenceBounds ? (
-        <Tooltip>
-          <TooltipTrigger
-            aria-label={confidenceLabel}
-            className={cn(
-              markerClassName,
-              "focus-visible:outline-ring m-0 appearance-none bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2",
-            )}
-            style={markerStyle}
-            type="button"
+          <div className="bg-muted absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-sm" />
+          <div
+            className="absolute top-1/2 left-0 h-2 -translate-y-1/2 rounded-sm transition-[width] duration-200 motion-reduce:transition-none"
+            style={{ backgroundColor: color, width: `${position}%` }}
           />
-          <TooltipContent>{confidenceLabel}</TooltipContent>
-        </Tooltip>
-      ) : (
-        <span className={markerClassName} style={markerStyle} />
-      )}
+          {confidence ? (
+            <>
+              <div
+                className="bg-foreground/80 absolute top-1/2 h-px -translate-y-1/2"
+                style={{
+                  left: `${start}%`,
+                  width: `${Math.max(0, end - start)}%`,
+                }}
+              >
+                <span className="bg-foreground/80 absolute top-1/2 left-0 h-2 w-px -translate-y-1/2" />
+                <span className="bg-foreground/80 absolute top-1/2 right-0 h-2 w-px -translate-y-1/2" />
+              </div>
+              <Tooltip>
+                <TooltipTrigger
+                  aria-label={`Confidence interval ${intervalLabel}`}
+                  className={cn(
+                    markerClassName,
+                    "focus-visible:outline-ring p-0 focus-visible:outline-2 focus-visible:outline-offset-2",
+                  )}
+                  style={markerStyle}
+                  type="button"
+                />
+                <TooltipContent>{intervalLabel}</TooltipContent>
+              </Tooltip>
+            </>
+          ) : (
+            <span className={markerClassName} style={markerStyle} />
+          )}
+        </div>
+        <div className="shrink-0 text-right">
+          <MeasurementValue value={value} note={note} />
+        </div>
+      </div>
     </div>
   );
 };

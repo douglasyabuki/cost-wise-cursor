@@ -8,6 +8,7 @@ import {
 } from "@/components/benchmarks/filters/benchmark-toggle-filter";
 import { ModelConfigurationFilter } from "@/components/benchmarks/filters/model-configuration-filter";
 import { ModelEfficiencyToggle } from "@/components/benchmarks/filters/model-efficiency-toggle";
+import type { DashboardControls } from "@/types-and-constants/dashboard-controls";
 import type {
   DeepSweLeaderboard,
   DeepSweLeaderboardRow,
@@ -16,33 +17,30 @@ import type {
 } from "@/types-and-constants/deep-swe";
 import type { GrokBuildModelPrice } from "@/types-and-constants/grok-build";
 import {
+  getBenchmarkConfigurationView,
+  getMatchedConfigIds,
+  projectDeepSweRow,
+} from "@/utils/benchmark-selection";
+import {
   compareModelNames,
   getReasoningEffort,
   getReasoningEffortOrder,
 } from "@/utils/deep-swe";
-import {
-  getGrokBuildFilterConfigs,
-  matchLeaderboardRows,
-} from "@/utils/grok-build-model-match";
-import {
-  getLessEfficientConfigIds,
-  type ModelEfficiencyCandidate,
-} from "@/utils/model-efficiency";
 
 /**
  * DeepSWE data and controlled version selection with optional Grok Build pricing.
- * Configuration filters and the efficiency metric are managed locally.
+ * Individual configuration edits and the chart metric are managed locally.
  *
+ * @property controls - URL-controlled preset, efficiency, ranking detail, and commit callback.
  * @property grokBuildModelPrices - Optional Grok Build model pricing records for availability matching.
  * @property leaderboard - Parsed DeepSWE leaderboard data.
  * @property version - Currently selected benchmark version.
- * @property onVersionChange - Called when the selected version changes.
  */
 export interface DeepSweDashboardProps {
+  controls: DashboardControls;
   grokBuildModelPrices?: readonly GrokBuildModelPrice[];
   leaderboard: DeepSweLeaderboard;
   version: DeepSweVersion;
-  onVersionChange: (version: DeepSweVersion) => void;
 }
 
 /**
@@ -55,11 +53,6 @@ interface ConfigModelGroup {
   model: string;
   rows: DeepSweLeaderboardRow[];
 }
-
-const VERSION_OPTIONS = [
-  { label: "v1.1", value: "v1.1" },
-  { label: "v1", value: "v1" },
-] as const satisfies readonly BenchmarkToggleFilterOption<DeepSweVersion>[];
 
 const EFFICIENCY_METRIC_OPTIONS = [
   { label: "Cost", value: "cost" },
@@ -108,33 +101,19 @@ const groupRowsByModel = (
 /**
  * Renders DeepSWE filters, efficiency comparison, and performance ranking.
  * @param props - Benchmark data, optional metadata, and controlled version selection.
- * @returns Dashboard with configuration selection retained per version and cost as the initial metric.
+ * @returns Dashboard with local configuration edits and cost as the initial chart metric.
  */
 export const DeepSweDashboard = ({
+  controls,
   grokBuildModelPrices,
   leaderboard,
   version,
-  onVersionChange,
 }: DeepSweDashboardProps): ReactElement => {
   const [metric, setMetric] = useState<EfficiencyMetric>("cost");
-  const matchedRows = useMemo(
-    () =>
-      matchLeaderboardRows(
-        leaderboard.rows,
-        grokBuildModelPrices ?? [],
-        (grokBuildModel) => grokBuildModel.model,
-      ),
-    [grokBuildModelPrices, leaderboard.rows],
-  );
-
-  const grokBuildFilterConfigs = useMemo(
-    () => getGrokBuildFilterConfigs(matchedRows),
-    [matchedRows],
-  );
-
+  const rows = leaderboard.rows;
   const configModels = useMemo(
     () =>
-      groupRowsByModel(matchedRows).map((group) => ({
+      groupRowsByModel(rows).map((group) => ({
         model: group.model,
         rows: group.rows.map((row) => ({
           config: row.config,
@@ -150,198 +129,52 @@ export const DeepSweDashboard = ({
             .join(" \u00b7 "),
         })),
       })),
-    [matchedRows],
+    [rows],
   );
 
-  const [excludedConfigsByVersion, setExcludedConfigsByVersion] = useState<
-    Partial<Record<DeepSweVersion, Set<string>>>
-  >({});
-
-  const excludedConfigs = useMemo(
-    () => excludedConfigsByVersion[version] ?? new Set(),
-    [excludedConfigsByVersion, version],
+  const [localSelection, setLocalSelection] = useState<{
+    cleared?: boolean;
+    overrides?: ReadonlyMap<string, boolean>;
+  }>({});
+  const grokBuildConfigs = useMemo(
+    () => getMatchedConfigIds(rows, grokBuildModelPrices),
+    [rows, grokBuildModelPrices],
   );
-
-  const selectedConfigs = useMemo(
+  const { selectedConfigs, hiddenConfigIds, visibleRows } = useMemo(
     () =>
-      new Set(
-        matchedRows
-          .filter((row) => !excludedConfigs.has(row.config))
-          .map((row) => row.config),
-      ),
-    [excludedConfigs, matchedRows],
+      getBenchmarkConfigurationView(rows, projectDeepSweRow, {
+        ...localSelection,
+        preset: controls.grok ? grokBuildConfigs : undefined,
+        efficient: controls.efficient,
+      }),
+    [rows, localSelection, controls.grok, controls.efficient, grokBuildConfigs],
   );
-
-  const selectedRows = useMemo(
-    () => matchedRows.filter((row) => selectedConfigs.has(row.config)),
-    [matchedRows, selectedConfigs],
-  );
-
-  const selectedModelCount = useMemo(
-    () => new Set(selectedRows.map((row) => row.model)).size,
-    [selectedRows],
-  );
-
-  const [showMoreEfficientOnlyByVersion, setShowMoreEfficientOnlyByVersion] =
-    useState<Partial<Record<DeepSweVersion, boolean>>>({});
-  const showMoreEfficientOnly =
-    showMoreEfficientOnlyByVersion[version] ?? false;
-  const hiddenConfigIds = useMemo(() => {
-    if (!showMoreEfficientOnly) {
-      return new Set<string>();
-    }
-
-    const candidates: ModelEfficiencyCandidate[] = selectedRows.map((row) => ({
-      config: row.config,
-      model: row.model,
-      score: row.pass_at_1,
-      cost: row.mean_cost_usd,
-    }));
-
-    return getLessEfficientConfigIds(candidates);
-  }, [selectedRows, showMoreEfficientOnly]);
-  const visibleRows = useMemo(
-    () => selectedRows.filter((row) => !hiddenConfigIds.has(row.config)),
-    [hiddenConfigIds, selectedRows],
-  );
+  const modified = !!localSelection.cleared || !!localSelection.overrides?.size;
+  const waitingForCatalog = controls.grok && grokBuildModelPrices === undefined;
   const hiddenConfigKey = [...hiddenConfigIds].sort().join("|");
 
-  /**
-   * Updates the excluded configurations for the active benchmark version.
-   */
-  const updateExcludedConfigs = (
-    update: (current: ReadonlySet<string>) => Set<string>,
-  ): void => {
-    setExcludedConfigsByVersion((current) => ({
-      ...current,
-      [version]: update(current[version] ?? new Set()),
-    }));
-  };
-
-  /**
-   * Selects or hides every reasoning level belonging to a model.
-   */
-  const handleModelToggle = (configs: readonly string[]): void => {
-    const shouldShowAll = configs.some(
-      (config) => !selectedConfigs.has(config),
-    );
-
-    updateExcludedConfigs((current) => {
-      const next = new Set(current);
-
-      configs.forEach((config) => {
-        if (shouldShowAll) {
-          next.delete(config);
-        } else {
-          next.add(config);
-        }
-      });
-
-      return next;
-    });
-  };
-
-  /**
-   * Applies an exact reasoning-level selection to one model.
-   */
-  const handleLevelsToggle = (
+  const setVisibility = (
     configs: readonly string[],
-    nextSelectedConfigs: ReadonlySet<string>,
-  ): void => {
-    updateExcludedConfigs((current) => {
-      const next = new Set(current);
-
-      configs.forEach((config) => {
-        if (nextSelectedConfigs.has(config)) {
-          next.delete(config);
-        } else {
-          next.add(config);
-        }
-      });
-
-      return next;
+    isVisible: (config: string) => boolean,
+  ) => {
+    setLocalSelection((current) => {
+      const overrides = new Map(current.overrides);
+      for (const config of configs) overrides.set(config, isVisible(config));
+      return { ...current, overrides };
     });
   };
 
-  /** Removes one configuration from the active selection. */
-  const handleRemoveConfig = (config: string): void => {
-    updateExcludedConfigs((current) => new Set(current).add(config));
+  const applyPreset = (grok: boolean) => {
+    setLocalSelection({});
+    controls.onChange({ grok });
   };
 
-  /** Adds one configuration back to the active selection. */
-  const handleAddConfig = (config: string): void => {
-    updateExcludedConfigs((current) => {
-      const next = new Set(current);
-      next.delete(config);
-      return next;
-    });
-  };
-
-  /** Adds every configuration for a model back to the active selection. */
-  const handleAddModel = (model: string): void => {
-    updateExcludedConfigs((current) => {
-      const next = new Set(current);
-      matchedRows.forEach((row) => {
-        if (row.model === model) next.delete(row.config);
-      });
-      return next;
-    });
-  };
-
-  /** Removes every configuration for a model from the active selection. */
-  const handleRemoveModel = (model: string): void => {
-    updateExcludedConfigs((current) => {
-      const next = new Set(current);
-      matchedRows.forEach((row) => {
-        if (row.model === model) next.add(row.config);
-      });
-      return next;
-    });
-  };
-
-  /**
-   * Replaces the active selection with an exact set of configurations.
-   */
-  const handleSelectConfigs = (configs: ReadonlySet<string>): void => {
-    updateExcludedConfigs(
-      () =>
-        new Set(
-          matchedRows
-            .filter((row) => !configs.has(row.config))
-            .map((row) => row.config),
-        ),
-    );
-  };
-
-  /**
-   * Updates whether the charts show only more efficient models.
-   *
-   * @param nextShowMoreEfficientOnly - Whether to show only more efficient models.
-   */
-  const handleMoreEfficientOnlyChange = (
-    nextShowMoreEfficientOnly: boolean,
-  ): void => {
-    setShowMoreEfficientOnlyByVersion((current) => ({
-      ...current,
-      [version]: nextShowMoreEfficientOnly,
-    }));
-  };
+  const getModelConfigs = (model: string) =>
+    rows.filter((row) => row.model === model).map((row) => row.config);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="grid gap-1.5">
-          <span className="text-muted-foreground text-xs font-medium">
-            Version
-          </span>
-          <BenchmarkToggleFilter
-            label="Benchmark version"
-            onChange={onVersionChange}
-            options={VERSION_OPTIONS}
-            value={version}
-          />
-        </div>
-
         <div className="grid gap-1.5">
           <span className="text-muted-foreground text-xs font-medium">
             Metric
@@ -357,46 +190,57 @@ export const DeepSweDashboard = ({
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <ModelEfficiencyToggle
             hiddenConfigurationCount={hiddenConfigIds.size}
-            modelCount={selectedModelCount}
-            onShowMoreEfficientOnlyChange={handleMoreEfficientOnlyChange}
-            showMoreEfficientOnly={showMoreEfficientOnly}
+            onShowMoreEfficientOnlyChange={(efficient) =>
+              controls.onChange({ efficient })
+            }
+            showMoreEfficientOnly={controls.efficient}
           />
-
           <ModelConfigurationFilter
-            grokBuildMatchedCount={grokBuildFilterConfigs.grokBuildMatchedCount}
+            grokBuildCount={grokBuildConfigs.size}
             hiddenConfigIds={hiddenConfigIds}
+            preset={controls.grok ? "grok-build" : "all"}
             models={configModels}
-            onHideAll={() => handleSelectConfigs(new Set())}
-            onSelectGrokBuildModels={() =>
-              handleSelectConfigs(grokBuildFilterConfigs.grokBuildConfigs)
+            onHideAll={() => setLocalSelection({ cleared: true })}
+            modified={modified}
+            onPresetChange={(preset) => applyPreset(preset === "grok-build")}
+            onToggleLevels={(configs, levels) =>
+              setVisibility(configs, (config) => levels.has(config))
             }
-            onShowAll={() =>
-              handleSelectConfigs(new Set(matchedRows.map((row) => row.config)))
+            onToggleModel={(configs) =>
+              setVisibility(configs, () =>
+                configs.some((config) => !selectedConfigs.has(config)),
+              )
             }
-            onToggleLevels={handleLevelsToggle}
-            onToggleModel={handleModelToggle}
             selectedConfigs={selectedConfigs}
-            totalCount={matchedRows.length}
+            totalCount={rows.length}
           />
         </div>
       </div>
 
-      <DeepSweEfficiencyChart
-        availableRows={matchedRows}
-        key={`${version}-${metric}-${hiddenConfigKey}`}
-        metric={metric}
-        onAddConfig={handleAddConfig}
-        onAddModel={handleAddModel}
-        onRemoveConfig={handleRemoveConfig}
-        onRemoveModel={handleRemoveModel}
-        rows={visibleRows}
-        showAllPointLabels={showMoreEfficientOnly}
-        showModelLines={!showMoreEfficientOnly}
-        version={version}
-      />
+      {!waitingForCatalog && (
+        <DeepSweEfficiencyChart
+          availableRows={rows}
+          key={`${version}-${metric}-${hiddenConfigKey}`}
+          metric={metric}
+          onAddConfig={(config) => setVisibility([config], () => true)}
+          onAddModel={(model) =>
+            setVisibility(getModelConfigs(model), () => true)
+          }
+          onRemoveConfig={(config) => setVisibility([config], () => false)}
+          onRemoveModel={(model) =>
+            setVisibility(getModelConfigs(model), () => false)
+          }
+          rows={visibleRows}
+          showAllPointLabels={controls.efficient}
+          showModelLines={!controls.efficient}
+          version={version}
+        />
+      )}
 
       <DeepSwePerformanceRanking
-        key={`${version}-${hiddenConfigKey}`}
+        mode={controls.detail}
+        onModeChange={(detail) => controls.onChange({ detail })}
+        waitingForCatalog={waitingForCatalog}
         rows={visibleRows}
       />
     </div>

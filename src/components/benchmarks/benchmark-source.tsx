@@ -6,7 +6,7 @@ import {
   type BenchmarkChangelog as ChangelogEntries,
 } from "@/components/benchmarks/benchmark-changelog";
 import { cn } from "@/lib/utils";
-import { formatLongDate, isOlderThanOneMonth } from "@/utils/date";
+import { formatLongDate, getPublicationFreshness } from "@/utils/date";
 
 /**
  * Official source and freshness metadata for a benchmark view.
@@ -55,10 +55,10 @@ export const BenchmarkSource = ({
   changelog,
   historyLink,
 }: BenchmarkSourceProps): ReactElement => {
-  const updateDate = updatedAt ?? changelog?.[0]?.date;
+  const updateDate = updatedAt;
   const formattedUpdate = formatLongDate(updateDate);
   const displayDate = formattedUpdate ?? formatLongDate(latestRun);
-  const isStale = isOlderThanOneMonth(formattedUpdate ? updateDate : latestRun);
+  const isStale = getPublicationFreshness(updateDate) === "older";
 
   return (
     <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -67,7 +67,7 @@ export const BenchmarkSource = ({
         <span className={cn(isStale && "text-destructive")}>
           {formattedUpdate ? "Updated" : "Latest run"} {displayDate}
           {isStale && (
-            <span className="sr-only"> (more than one month old)</span>
+            <span className="sr-only"> (outside the freshness window)</span>
           )}
         </span>
       )}

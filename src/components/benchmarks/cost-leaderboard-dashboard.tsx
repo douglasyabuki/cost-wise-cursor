@@ -8,46 +8,46 @@ import {
 } from "@/components/benchmarks/filters/model-configuration-filter";
 import { ModelEfficiencyToggle } from "@/components/benchmarks/filters/model-efficiency-toggle";
 import { CostLeaderboardRanking } from "@/components/benchmarks/ranking/cost-leaderboard-ranking";
-import type { CostLeaderboard } from "@/types-and-constants/cost-leaderboard";
-import type { GrokBuildModelPrice } from "@/types-and-constants/grok-build";
-import { getReasoningEffortOrder } from "@/utils/deep-swe";
 import {
-  getGrokBuildFilterConfigs,
-  matchLeaderboardRows,
-} from "@/utils/grok-build-model-match";
-import { getLessEfficientConfigIds } from "@/utils/model-efficiency";
+  type BenchmarkId,
+  benchmarkSources,
+} from "@/types-and-constants/benchmark-sources";
+import type {
+  CostLeaderboard,
+  CostLeaderboardRow,
+} from "@/types-and-constants/cost-leaderboard";
+import type { DashboardControls } from "@/types-and-constants/dashboard-controls";
+import type { GrokBuildModelPrice } from "@/types-and-constants/grok-build";
+import {
+  getBenchmarkConfigurationView,
+  getMatchedConfigIds,
+} from "@/utils/benchmark-selection";
+import { getReasoningEffortOrder } from "@/utils/deep-swe";
 
 /**
  * Live data supplied to a source-specific cost dashboard.
+ * @property controls - URL-controlled preset, efficiency, detail, and commit callback.
  * @property leaderboard - Validated configurations, timestamps, and benchmark metrics.
  * @property grokBuildModelPrices - Optional Grok Build catalog used for the availability preset.
  */
 export interface CostLeaderboardDashboardProps {
+  controls: DashboardControls;
   leaderboard: CostLeaderboard;
   grokBuildModelPrices?: readonly GrokBuildModelPrice[];
 }
 
 /** Metric labels, chart copy, and optional ranking preferences for a source. */
 interface DashboardProps extends CostLeaderboardDashboardProps {
-  id: string;
+  id: BenchmarkId;
   name: string;
-  scoreLabel: string;
-  costLabel: string;
   description: string;
-  rankingScoreLabel?: string;
   sampleLabel?: string;
   formatScore?: (score: number) => string;
 }
 
-const getConfigurations = (
-  rows: CostLeaderboard["rows"],
-  grokBuildModelPrices: readonly GrokBuildModelPrice[] | undefined,
-) => {
-  const matched = matchLeaderboardRows(
-    rows,
-    grokBuildModelPrices ?? [],
-    (model) => model.model,
-  );
+const projectRow = (row: CostLeaderboardRow) => row;
+
+const getConfigurations = (rows: CostLeaderboard["rows"]) => {
   const optionsByModel = new Map<string, ModelConfigurationOption[]>();
   const configurations = rows.map((row) => {
     const configurationLabel =
@@ -80,7 +80,6 @@ const getConfigurations = (
   return {
     configurations,
     models,
-    ...getGrokBuildFilterConfigs(matched),
     chartConfigs: configurations
       .filter((row) => row.cost !== null && row.cost > 0)
       .map((row) => ({
@@ -101,59 +100,61 @@ const getConfigurations = (
 export const CostLeaderboardDashboard = ({
   id,
   name,
-  scoreLabel,
-  costLabel,
   description,
-  rankingScoreLabel,
   sampleLabel,
   formatScore,
+  controls,
   leaderboard,
   grokBuildModelPrices,
 }: DashboardProps) => {
-  const [excluded, setExcluded] = useState<ReadonlySet<string>>(
-    () => new Set(),
+  const { configurations, models, chartConfigs } = useMemo(
+    () => getConfigurations(leaderboard.rows),
+    [leaderboard.rows],
   );
-  const [efficientOnly, setEfficientOnly] = useState(false);
-  const {
-    configurations,
-    models,
-    grokBuildConfigs,
-    grokBuildMatchedCount,
-    chartConfigs,
-  } = useMemo(
-    () => getConfigurations(leaderboard.rows, grokBuildModelPrices),
-    [leaderboard.rows, grokBuildModelPrices],
-  );
-  const selectedRows = useMemo(
-    () => configurations.filter((row) => !excluded.has(row.config)),
-    [configurations, excluded],
-  );
-  const selectedConfigs = new Set(selectedRows.map((row) => row.config));
-  const hiddenConfigIds = efficientOnly
-    ? getLessEfficientConfigIds(selectedRows)
-    : new Set<string>();
-  const visibleRows = efficientOnly
-    ? selectedRows.filter((row) => !hiddenConfigIds.has(row.config))
-    : selectedRows;
+  const source = benchmarkSources[id];
+  const { scoreLabel, costLabel } = source;
 
-  const setConfigVisibility = (configs: readonly string[], visible: boolean) =>
-    setExcluded((current) => {
-      const next = new Set(current);
-      for (const config of configs) {
-        if (visible) next.delete(config);
-        else next.add(config);
-      }
-      return next;
+  const [localSelection, setLocalSelection] = useState<{
+    cleared?: boolean;
+    overrides?: ReadonlyMap<string, boolean>;
+  }>({});
+  const grokBuildConfigs = useMemo(
+    () => getMatchedConfigIds(configurations, grokBuildModelPrices),
+    [configurations, grokBuildModelPrices],
+  );
+  const { selectedConfigs, hiddenConfigIds, visibleRows } = useMemo(
+    () =>
+      getBenchmarkConfigurationView(configurations, projectRow, {
+        ...localSelection,
+        preset: controls.grok ? grokBuildConfigs : undefined,
+        efficient: controls.efficient,
+      }),
+    [
+      configurations,
+      localSelection,
+      controls.grok,
+      controls.efficient,
+      grokBuildConfigs,
+    ],
+  );
+  const modified = !!localSelection.cleared || !!localSelection.overrides?.size;
+  const waitingForCatalog = controls.grok && grokBuildModelPrices === undefined;
+
+  const setVisibility = (
+    configs: readonly string[],
+    isVisible: (config: string) => boolean,
+  ) => {
+    setLocalSelection((current) => {
+      const overrides = new Map(current.overrides);
+      for (const config of configs) overrides.set(config, isVisible(config));
+      return { ...current, overrides };
     });
+  };
 
-  const selectConfigs = (configs: ReadonlySet<string>) =>
-    setExcluded(
-      new Set(
-        configurations
-          .filter((row) => !configs.has(row.config))
-          .map((row) => row.config),
-      ),
-    );
+  const applyPreset = (grok: boolean) => {
+    setLocalSelection({});
+    controls.onChange({ grok });
+  };
 
   const getModelConfigs = (model: string) =>
     configurations
@@ -165,61 +166,62 @@ export const CostLeaderboardDashboard = ({
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
         <ModelEfficiencyToggle
           hiddenConfigurationCount={hiddenConfigIds.size}
-          modelCount={new Set(selectedRows.map((row) => row.model)).size}
-          onShowMoreEfficientOnlyChange={setEfficientOnly}
-          showMoreEfficientOnly={efficientOnly}
+          onShowMoreEfficientOnlyChange={(efficient) =>
+            controls.onChange({ efficient })
+          }
+          showMoreEfficientOnly={controls.efficient}
         />
         <ModelConfigurationFilter
-          grokBuildMatchedCount={grokBuildMatchedCount}
+          grokBuildCount={grokBuildConfigs.size}
           hiddenConfigIds={hiddenConfigIds}
+          preset={controls.grok ? "grok-build" : "all"}
           models={models}
-          onHideAll={() => selectConfigs(new Set())}
-          onSelectGrokBuildModels={() => selectConfigs(grokBuildConfigs)}
-          onShowAll={() => setExcluded(new Set())}
+          onHideAll={() => setLocalSelection({ cleared: true })}
+          modified={modified}
+          onPresetChange={(preset) => applyPreset(preset === "grok-build")}
           onToggleLevels={(configs, levels) =>
-            setExcluded((current) => {
-              const next = new Set(current);
-              for (const config of configs) {
-                if (levels.has(config)) next.delete(config);
-                else next.add(config);
-              }
-              return next;
-            })
+            setVisibility(configs, (config) => levels.has(config))
           }
           onToggleModel={(configs) =>
-            setConfigVisibility(
-              configs,
-              !configs.every((config) => selectedConfigs.has(config)),
+            setVisibility(configs, () =>
+              configs.some((config) => !selectedConfigs.has(config)),
             )
           }
           selectedConfigs={selectedConfigs}
           totalCount={configurations.length}
         />
       </div>
-      <CostLeaderboardChart
-        availableConfigs={chartConfigs}
-        costLabel={costLabel}
-        description={description}
-        id={id}
-        name={name}
-        onAddConfig={(config) => setConfigVisibility([config], true)}
-        onAddModel={(model) =>
-          setConfigVisibility(getModelConfigs(model), true)
-        }
-        onRemoveConfig={(config) => setConfigVisibility([config], false)}
-        onRemoveModel={(model) =>
-          setConfigVisibility(getModelConfigs(model), false)
-        }
-        rows={visibleRows}
-        scoreLabel={scoreLabel}
-      />
+      {!waitingForCatalog && (
+        <CostLeaderboardChart
+          availableConfigs={chartConfigs}
+          costLabel={costLabel}
+          description={description}
+          id={id}
+          name={name}
+          onAddConfig={(config) => setVisibility([config], () => true)}
+          onAddModel={(model) =>
+            setVisibility(getModelConfigs(model), () => true)
+          }
+          onRemoveConfig={(config) => setVisibility([config], () => false)}
+          onRemoveModel={(model) =>
+            setVisibility(getModelConfigs(model), () => false)
+          }
+          rows={visibleRows}
+          scoreLabel={
+            "chartScoreLabel" in source ? source.chartScoreLabel : scoreLabel
+          }
+        />
+      )}
       <CostLeaderboardRanking
         costLabel={costLabel}
         formatScore={formatScore}
         id={id}
         rows={visibleRows}
         sampleLabel={sampleLabel}
-        scoreLabel={rankingScoreLabel ?? scoreLabel}
+        scoreLabel={scoreLabel}
+        mode={controls.detail}
+        onModeChange={(detail) => controls.onChange({ detail })}
+        waitingForCatalog={waitingForCatalog}
       />
     </div>
   );

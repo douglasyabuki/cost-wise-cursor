@@ -86,25 +86,38 @@ export const formatLongDate = (timestamp: Timestamp): string | null => {
   }).format(date);
 };
 
+const calendarDay = (date: Date): number =>
+  date.getFullYear() * 10_000 + (date.getMonth() + 1) * 100 + date.getDate();
+
 /**
- * Checks whether a date precedes the same local calendar day one month ago.
- * @param timestamp - Date to check. Missing or invalid dates return false.
- * @param today - Reference date, defaulting to the current local date.
- * @returns Whether the date is strictly older than the cutoff, which is clamped
- *   to the previous month's last day when necessary.
- * @example isOlderThanOneMonth("2026-02-28", new Date(2026, 2, 31)) // false
+ * Returns a comparable local calendar day, preserving date-only source values.
+ * @param timestamp - Publisher date or timestamp.
+ * @returns A numeric YYYYMMDD date or undefined for missing or invalid values.
  */
-export const isOlderThanOneMonth = (
+export const getLocalCalendarDay = (
+  timestamp: Timestamp,
+): number | undefined => {
+  const date =
+    timestamp == null || timestamp === "" ? null : parseDate(timestamp);
+  return date ? calendarDay(date) : undefined;
+};
+
+/**
+ * Classifies a source publication date using a viewer-local, one-month window.
+ * @param timestamp - Publisher update date for the displayed version.
+ * @param today - Local reference date, defaulting to the current day.
+ * @returns Fresh for days after the clamped cutoff through today, older at or before the cutoff, or unavailable for invalid and future dates.
+ * @example getPublicationFreshness("2026-02-28", new Date(2026, 2, 31)) // "older"
+ */
+export const getPublicationFreshness = (
   timestamp: Timestamp,
   today = new Date(),
-): boolean => {
-  if (timestamp == null || timestamp === "") return false;
-
-  const date = parseDate(timestamp);
-  if (!date) return false;
-
-  const previousMonth = new Date(today.getFullYear(), today.getMonth(), 0);
-  previousMonth.setDate(Math.min(today.getDate(), previousMonth.getDate()));
-
-  return date < previousMonth;
+) => {
+  const day = getLocalCalendarDay(timestamp);
+  const currentDay = getLocalCalendarDay(today);
+  if (day === undefined || currentDay === undefined || day > currentDay)
+    return "unavailable";
+  const cutoff = new Date(today.getFullYear(), today.getMonth(), 0);
+  cutoff.setDate(Math.min(today.getDate(), cutoff.getDate()));
+  return day > calendarDay(cutoff) ? "fresh" : "older";
 };

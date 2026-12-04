@@ -1,6 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    { "source": "/benchmarks", "destination": "/index.html" },
+    { "source": "/benchmarks/:source", "destination": "/index.html" },
     {
       "source": "/ramp-swe-bench/results.csv.gz",
       "destination": "https://labs.ramp.com/swebench/v2/data/v21/results.csv.gz"

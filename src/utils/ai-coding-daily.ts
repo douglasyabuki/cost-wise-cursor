@@ -15,6 +15,15 @@ import {
 export const AI_CODING_DAILY_MAXIMUM_SCORE = 100;
 
 /**
+ * Formats a fractional AI Coding Daily score as points out of the maximum.
+ * @param fraction - Score between 0 and 1.
+ * @returns Points with two decimals and the maximum.
+ * @example formatAiCodingDailyScore(0.8125) // "81.25 / 100"
+ */
+export const formatAiCodingDailyScore = (fraction: number): string =>
+  `${(fraction * AI_CODING_DAILY_MAXIMUM_SCORE).toFixed(2)} / ${AI_CODING_DAILY_MAXIMUM_SCORE}`;
+
+/**
  * Parses the AI Coding Daily MCP leaderboard tool response.
  * @param payload - JSON-RPC response for query-leaderboard.
  * @returns Configurations with fractional scores and mean USD per prompt.

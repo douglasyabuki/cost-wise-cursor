@@ -36,13 +36,6 @@ export interface FrontierCodeVersionData {
 }
 
 /**
- * Validated FrontierCode data indexed by benchmark version.
- */
-export type FrontierCodeLeaderboard = Readonly<
-  Record<FrontierCodeVersion, FrontierCodeVersionData>
->;
-
-/**
  * Flattened FrontierCode configuration used by charts and filters.
  */
 export interface FrontierCodeLeaderboardRow {
@@ -76,3 +69,13 @@ export interface FrontierCodeChangelogEntry {
  * FrontierCode changelog history in the source's newest-first order.
  */
 export type FrontierCodeChangelog = FrontierCodeChangelogEntry[];
+
+/**
+ * Changelog with version evidence from the same FrontierCode publisher page.
+ * @property entries - Complete changelog for the source history panel.
+ * @property displaysVersionTwo - Whether the current leaderboard identifies v2.0.
+ */
+export interface FrontierCodePublisherPage {
+  entries: FrontierCodeChangelog;
+  displaysVersionTwo: boolean;
+}

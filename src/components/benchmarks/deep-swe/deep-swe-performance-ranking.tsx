@@ -1,5 +1,7 @@
 import { type ReactElement, useCallback, useMemo, useState } from "react";
 
+import { MeasurementValue } from "@/components/benchmarks/measurement-value";
+import { EffortBadge } from "@/components/benchmarks/ranking/configuration-label";
 import {
   RankingModeToggle,
   SortableHeader,
@@ -7,11 +9,10 @@ import {
 import { PerformanceRankingTable } from "@/components/benchmarks/ranking/performance-ranking-table";
 import { createPerformanceRankingColumnHelper } from "@/components/benchmarks/ranking/performance-ranking-table-config";
 import { ScoreBar } from "@/components/benchmarks/ranking/score-bar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { benchmarkSources } from "@/types-and-constants/benchmark-sources";
 import type { DeepSweLeaderboardRow } from "@/types-and-constants/deep-swe";
 import type { PerformanceRankingMode } from "@/types-and-constants/performance-ranking";
-import { getScoreAxisPosition } from "@/utils/chart";
 import {
   compareModelNames,
   formatCompactNumber,
@@ -25,11 +26,16 @@ import {
 } from "@/utils/deep-swe";
 import { getModelColor } from "@/utils/model-colors";
 import {
-  createScoreTicks,
-  getScoreAxisMaximum,
   getVisibleRankingRows,
   groupRowsByModel,
 } from "@/utils/performance-ranking";
+
+const DEEP_SWE_MOBILE_LABELS = {
+  cost: benchmarkSources["deep-swe"].costLabel,
+  efficiency: "Efficiency",
+  outputTokens: "Out tok",
+  steps: "Steps",
+};
 
 const REASONING_EFFORT_RANK: Readonly<Record<string, number>> = {
   default: 0,
@@ -89,17 +95,19 @@ const compareGroupsByPerformance = (
   second.bestRow.pass_at_1 - first.bestRow.pass_at_1 ||
   compareModelNames(first.model, second.model);
 
-/** Reads the DeepSWE score or its confidence upper bound for the axis. */
-const getDeepSweAxisScore = (row: DeepSweLeaderboardRow): number =>
-  Math.max(row.pass_at_1, getConfidenceBounds(row).upper);
-
 /**
  * Properties for the DeepSWE performance ranking.
  *
+ * @property mode - Controlled ranking detail.
+ * @property onModeChange - Commits a ranking detail change.
+ * @property waitingForCatalog - Defers the table until the preset can be matched.
  * @property rows - Filtered DeepSWE configurations to display.
  * @property onConfigSelect - Optional callback when a configuration is selected or cleared.
  */
 interface DeepSwePerformanceRankingProps {
+  mode: PerformanceRankingMode;
+  onModeChange: (mode: PerformanceRankingMode) => void;
+  waitingForCatalog: boolean;
   rows: readonly DeepSweLeaderboardRow[];
   onConfigSelect?: (config: string | null) => void;
 }
@@ -111,6 +119,9 @@ interface DeepSwePerformanceRankingProps {
  * @returns Interactive DeepSWE ranking table.
  */
 export const DeepSwePerformanceRanking = ({
+  mode,
+  onModeChange,
+  waitingForCatalog,
   onConfigSelect,
   rows,
 }: DeepSwePerformanceRankingProps): ReactElement => {
@@ -118,23 +129,16 @@ export const DeepSwePerformanceRanking = ({
     () => groupRowsByModel(rows, getBestEffortRow, compareGroupsByPerformance),
     [rows],
   );
-  const [rankingMode, setRankingMode] =
-    useState<PerformanceRankingMode>("best");
   const [selectedConfig, setSelectedConfig] = useState<string | null>(null);
   const visibleRows = useMemo(
-    () => getVisibleRankingRows(modelGroups, rankingMode, compareByPerformance),
-    [modelGroups, rankingMode],
+    () => getVisibleRankingRows(modelGroups, mode, compareByPerformance),
+    [modelGroups, mode],
   );
   const activeSelectedConfig =
     selectedConfig !== null &&
     visibleRows.some((row) => row.config === selectedConfig)
       ? selectedConfig
       : null;
-  const scoreAxisMaximum = getScoreAxisMaximum(
-    visibleRows,
-    getDeepSweAxisScore,
-  );
-  const scoreTicks = createScoreTicks(scoreAxisMaximum);
 
   const handleConfigSelect = useCallback(
     (config: string): void => {
@@ -146,7 +150,7 @@ export const DeepSwePerformanceRanking = ({
   );
 
   const handleRankingModeChange = (mode: PerformanceRankingMode): void => {
-    setRankingMode(mode);
+    onModeChange(mode);
     setSelectedConfig(null);
     onConfigSelect?.(null);
   };
@@ -183,12 +187,7 @@ export const DeepSwePerformanceRanking = ({
                   style={{ backgroundColor: getModelColor(item.model) }}
                 />
                 <span className="truncate font-medium">{item.model}</span>
-                <Badge
-                  className="shrink-0 font-mono text-[10px]"
-                  variant="outline"
-                >
-                  {effort.toUpperCase()}
-                </Badge>
+                <EffortBadge effort={effort} />
               </Button>
             );
           },
@@ -196,40 +195,21 @@ export const DeepSwePerformanceRanking = ({
         columnHelper.accessor("pass_at_1", {
           id: "score",
           header: ({ column }) => (
-            <SortableHeader column={column} label="Pass@1" />
+            <SortableHeader
+              column={column}
+              label={benchmarkSources["deep-swe"].scoreLabel}
+            />
           ),
           sortDescFirst: true,
-          cell: ({ row }) => {
-            const confidenceBounds = getConfidenceBounds(row.original);
-            return (
-              <div className="flex min-w-64 items-center gap-3">
-                <ScoreBar
-                  color={getModelColor(row.original.model)}
-                  confidenceBounds={confidenceBounds}
-                  confidenceEnd={getScoreAxisPosition(
-                    confidenceBounds.upper,
-                    scoreAxisMaximum,
-                  )}
-                  confidenceStart={getScoreAxisPosition(
-                    confidenceBounds.lower,
-                    scoreAxisMaximum,
-                  )}
-                  scorePosition={getScoreAxisPosition(
-                    row.original.pass_at_1,
-                    scoreAxisMaximum,
-                  )}
-                />
-                <div className="w-16 text-right tabular-nums">
-                  <div className="font-medium">
-                    {formatScore(row.original.pass_at_1)}
-                  </div>
-                  <div className="text-muted-foreground text-[10px]">
-                    {formatConfidence(row.original)}
-                  </div>
-                </div>
-              </div>
-            );
-          },
+          cell: ({ row }) => (
+            <ScoreBar
+              model={row.original.model}
+              score={row.original.pass_at_1}
+              confidence={getConfidenceBounds(row.original)}
+              value={formatScore(row.original.pass_at_1)}
+              note={formatConfidence(row.original)}
+            />
+          ),
         }),
         columnHelper.accessor(
           (row) =>
@@ -239,14 +219,22 @@ export const DeepSwePerformanceRanking = ({
           {
             id: "cost",
             header: ({ column }) => (
-              <SortableHeader column={column} compact label="Avg cost" />
+              <SortableHeader
+                column={column}
+                compact
+                label={benchmarkSources["deep-swe"].costLabel}
+              />
             ),
             sortDescFirst: true,
             sortUndefined: "last",
             cell: ({ row }) => (
-              <span className="block text-right tabular-nums">
-                {formatCost(row.original.mean_cost_usd)}
-              </span>
+              <MeasurementValue
+                value={
+                  row.original.mean_cost_usd === null
+                    ? "Cost unavailable"
+                    : formatCost(row.original.mean_cost_usd)
+                }
+              />
             ),
           },
         ),
@@ -304,7 +292,7 @@ export const DeepSwePerformanceRanking = ({
           },
         ),
       ]),
-    [activeSelectedConfig, handleConfigSelect, scoreAxisMaximum],
+    [activeSelectedConfig, handleConfigSelect],
   );
 
   return (
@@ -320,25 +308,26 @@ export const DeepSwePerformanceRanking = ({
           Model ranking
         </h3>
         <RankingModeToggle
+          allLabel="All configurations"
           label="Ranking detail"
           onChange={handleRankingModeChange}
-          value={rankingMode}
+          value={mode}
         />
       </div>
 
-      <PerformanceRankingTable
-        activeSelectedConfig={activeSelectedConfig}
-        ariaLabelledBy="deep-swe-model-ranking-title"
-        caption="DeepSWE configurations. Activate a column header to change the sort."
-        columns={columns}
-        data={visibleRows}
-        emptyMessage="No configurations are selected."
-        getRowId={(row) => row.config}
-        scoreAxisMaximum={scoreAxisMaximum}
-        scoreTicks={scoreTicks}
-        scoreValueWidthClassName="w-16"
-        tableClassName="min-w-5xl"
-      />
+      {!waitingForCatalog && (
+        <PerformanceRankingTable
+          activeSelectedConfig={activeSelectedConfig}
+          ariaLabelledBy="deep-swe-model-ranking-title"
+          caption="DeepSWE configurations. Activate a column header to change the sort."
+          columns={columns}
+          data={visibleRows}
+          emptyMessage="No configurations are selected."
+          getRowId={(row) => row.config}
+          mobileLabels={DEEP_SWE_MOBILE_LABELS}
+          tableClassName="md:min-w-180"
+        />
+      )}
     </section>
   );
 };

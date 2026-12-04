@@ -11,11 +11,9 @@ import {
 export const RampSweBenchDashboard = (props: CostLeaderboardDashboardProps) => (
   <CostLeaderboardDashboard
     {...props}
-    costLabel="Avg. cost per task"
     description="Model judges compare native agents’ patches with changes merged at Ramp. The score is the share of completed tasks resolved, counting failures in the total. Cost is mean API-equivalent USD per priced, completed task."
     id="ramp-swe-bench"
     name="Ramp SWE-Bench v2.1"
     sampleLabel="Completed tasks"
-    scoreLabel="Resolved rate"
   />
 );

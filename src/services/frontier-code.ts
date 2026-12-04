@@ -1,8 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import type {
-  FrontierCodeChangelog,
-  FrontierCodeLeaderboard,
+  FrontierCodePublisherPage,
   FrontierCodeVersion,
   FrontierCodeVersionData,
 } from "@/types-and-constants/frontier-code";
@@ -48,7 +47,7 @@ const fetchLeaderboard = (
  */
 const parseChangelogResponse = async (
   response: Response,
-): Promise<FrontierCodeChangelog> =>
+): Promise<FrontierCodePublisherPage> =>
   parseFrontierCodeChangelog(await response.text());
 
 /**
@@ -58,11 +57,12 @@ export const frontierCodeQueryKeys = {
   all: FRONTIER_CODE_QUERY_ROOT,
 
   /**
-   * Returns the stable query key for all supported leaderboard versions.
-   *
+   * Returns the stable query key for one leaderboard version.
+   * @param version - Version associated with the snapshot.
    * @returns Stable TanStack Query key.
    */
-  leaderboard: () => [...FRONTIER_CODE_QUERY_ROOT, "leaderboard"] as const,
+  leaderboard: (version: FrontierCodeVersion) =>
+    [...FRONTIER_CODE_QUERY_ROOT, "leaderboard", version] as const,
 
   /**
    * Returns the stable query key for the complete changelog.
@@ -77,25 +77,14 @@ export const frontierCodeQueryKeys = {
  */
 export const FrontierCodeService = {
   /**
-   * Returns the query configuration for the supported FrontierCode versions.
-   *
-   * The three version documents are fetched in parallel. Version and subset
-   * selection happens locally once the data is available.
-   *
-   * @returns TanStack Query options for FrontierCode data.
+   * Returns the query configuration for one independently cached leaderboard.
+   * @param version - Version to fetch.
+   * @returns TanStack Query options for the requested snapshot.
    */
-  getLeaderboard: () =>
+  getLeaderboard: (version: FrontierCodeVersion) =>
     queryOptions({
-      queryKey: frontierCodeQueryKeys.leaderboard(),
-      queryFn: async ({ signal }): Promise<FrontierCodeLeaderboard> => {
-        const [current, revised, original] = await Promise.all([
-          fetchLeaderboard("v2.0", signal),
-          fetchLeaderboard("v1.1", signal),
-          fetchLeaderboard("v1", signal),
-        ]);
-
-        return { "v2.0": current, "v1.1": revised, v1: original };
-      },
+      queryKey: frontierCodeQueryKeys.leaderboard(version),
+      queryFn: ({ signal }) => fetchLeaderboard(version, signal),
       staleTime: 15 * 60 * 1_000,
       gcTime: 24 * 60 * 60 * 1_000,
       retry: 2,
@@ -110,7 +99,7 @@ export const FrontierCodeService = {
     queryOptions({
       queryKey: frontierCodeQueryKeys.changelog(),
       queryFn: ({ signal }) =>
-        request<FrontierCodeChangelog>(FRONTIER_CODE_PAGE_URL, {
+        request<FrontierCodePublisherPage>(FRONTIER_CODE_PAGE_URL, {
           signal,
           headers: {
             Accept: "text/html",

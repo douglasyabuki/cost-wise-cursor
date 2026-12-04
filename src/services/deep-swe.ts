@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 
 import type {
   DeepSweChangelog,
@@ -6,6 +6,7 @@ import type {
   DeepSweVersion,
 } from "@/types-and-constants/deep-swe";
 import { request } from "@/utils/api";
+import { isFeedRecord } from "@/utils/cost-leaderboard";
 import {
   parseDeepSweChangelog,
   parseDeepSweLeaderboard,
@@ -30,8 +31,20 @@ const DEEP_SWE_CHANGELOG_URL = "/deep-swe/changelog";
  */
 const parseLeaderboardResponse = async (
   response: Response,
-): Promise<DeepSweLeaderboard> =>
-  parseDeepSweLeaderboard(await response.json());
+  version: DeepSweVersion,
+): Promise<DeepSweLeaderboard> => {
+  const payload: unknown = await response.json();
+  const leaderboard = parseDeepSweLeaderboard(payload);
+  // The versioned artifact URL binds the date unless the payload explicitly disagrees.
+  if (
+    isFeedRecord(payload) &&
+    typeof payload.version === "string" &&
+    payload.version.replace(/^v/i, "") !== version.slice(1)
+  ) {
+    return { ...leaderboard, generated_at: undefined };
+  }
+  return leaderboard;
+};
 
 /**
  * Parses a successful DeepSWE changelog response.
@@ -59,7 +72,7 @@ const fetchLeaderboard = (
     headers: {
       Accept: "application/json",
     },
-    parse: parseLeaderboardResponse,
+    parse: (response) => parseLeaderboardResponse(response, version),
   });
 
 /**
@@ -100,9 +113,6 @@ export const DeepSweService = {
       queryKey: deepSweQueryKeys.leaderboard(version),
 
       queryFn: ({ signal }) => fetchLeaderboard(version, signal),
-
-      // Preserve the previous chart while changing versions.
-      placeholderData: keepPreviousData,
 
       staleTime: 15 * 60 * 1_000,
       gcTime: 24 * 60 * 60 * 1_000,

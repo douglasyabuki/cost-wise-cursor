@@ -1,12 +1,12 @@
 import type {
-  FrontierCodeChangelog,
-  FrontierCodeLeaderboard,
   FrontierCodeLeaderboardRow,
+  FrontierCodePublisherPage,
   FrontierCodeResult,
   FrontierCodeSubset,
   FrontierCodeVersion,
   FrontierCodeVersionData,
 } from "@/types-and-constants/frontier-code";
+import { getLocalCalendarDay } from "@/utils/date";
 import { getReasoningEffortOrder } from "@/utils/model-efficiency";
 
 const FRONTIER_CODE_CHANGELOG_DATE_PATTERN =
@@ -247,7 +247,7 @@ export const parseFrontierCodeVersionData = (
  */
 export const parseFrontierCodeChangelog = (
   html: string,
-): FrontierCodeChangelog => {
+): FrontierCodePublisherPage => {
   if (typeof DOMParser === "undefined") {
     throw new Error("FrontierCode changelog parsing is unavailable");
   }
@@ -262,7 +262,25 @@ export const parseFrontierCodeChangelog = (
       "changelog",
   );
 
+  const leaderboardHeadings = headings
+    .filter(
+      (heading) =>
+        !changelogHeading ||
+        isFrontierCodeElementBefore(heading, changelogHeading),
+    )
+    .map((heading) => normalizeFrontierCodeHtmlText(heading.textContent ?? ""))
+    .filter((heading) =>
+      /^FrontierCode v?\d+(?:\.\d+)?\s*Leaderboard$/i.test(heading),
+    );
+  const displaysVersionTwo =
+    leaderboardHeadings.length > 0 &&
+    leaderboardHeadings.every((heading) =>
+      /^FrontierCode v?2\.0\s*Leaderboard$/i.test(heading),
+    );
+
   if (!changelogHeading) {
+    if (leaderboardHeadings.length > 0)
+      return { entries: [], displaysVersionTwo };
     throw new Error("FrontierCode returned an invalid changelog response");
   }
 
@@ -271,10 +289,10 @@ export const parseFrontierCodeChangelog = (
   ).find((section) => isFrontierCodeElementAfter(section, changelogHeading));
 
   if (!changelogSection || changelogSection.children.length === 0) {
-    throw new Error("FrontierCode returned an invalid changelog response");
+    return { entries: [], displaysVersionTwo };
   }
 
-  return Array.from(changelogSection.children).map((entry) => {
+  const entries = Array.from(changelogSection.children).map((entry) => {
     const date = getFrontierCodeEntryTextLeaves(entry).find(({ text }) =>
       FRONTIER_CODE_CHANGELOG_DATE_PATTERN.test(text),
     );
@@ -305,6 +323,7 @@ export const parseFrontierCodeChangelog = (
       sections,
     };
   });
+  return { entries, displaysVersionTwo };
 };
 
 /**
@@ -322,18 +341,14 @@ export const createFrontierCodeConfigId = (
 /**
  * Flattens one version and subset of the FrontierCode response into typed rows.
  *
- * @param leaderboard - Complete FrontierCode response.
- * @param version - Selected version label.
+ * @param versionData - Snapshot for the selected version.
  * @param subset - Selected task subset.
  * @returns Rows containing one model and effort configuration each.
  */
 export const getFrontierCodeRows = (
-  leaderboard: FrontierCodeLeaderboard,
-  version: FrontierCodeVersion,
+  versionData: FrontierCodeVersionData,
   subset: FrontierCodeSubset,
 ): FrontierCodeLeaderboardRow[] => {
-  const versionData = leaderboard[version];
-
   return versionData.models.flatMap((model) => {
     const modelData = versionData.data[model];
     const modelEfforts = versionData.efforts[model] ?? [];
@@ -442,3 +457,99 @@ export const formatFrontierCodeSubset = (
   subset: FrontierCodeSubset,
   taskCount: number,
 ): string => `${subset === "main" ? "Main" : "Extended"} (${taskCount})`;
+
+const cutoverPattern = /^Results now reflect FrontierCode v?2\.0\b/i;
+const namedVersionPattern = /\b(?:FrontierCode\s+v?|v)(\d+(?:\.\d+)?)\b/gi;
+const otherSubsetPattern = /\b(?:Extended|Diamond|archive[ds]?)\b/i;
+const cosmeticPattern =
+  /\b(?:chart|layout|scale|labels?|tooltip|axis|legend|columns?|display|formatting|readability|lineage|hover|sections?|documentation|explanations?)\b/i;
+const normalizePublishedModel = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/^claude\s+/, "")
+    .replace(/[^a-z0-9]/g, "");
+
+const changesDisplayedResults = (
+  item: string,
+  category: string,
+  models: readonly string[],
+) => {
+  if (cutoverPattern.test(item)) return true;
+  if (
+    otherSubsetPattern.test(item) ||
+    Array.from(item.matchAll(namedVersionPattern)).some(
+      (match) => match[1] !== "2.0",
+    )
+  )
+    return false;
+  if (
+    /\b(?:all|main|leaderboard|benchmark) results (?:are|were|have been) rescored\b/i.test(
+      item,
+    ) ||
+    /^(?:Rescored|Recomputed) (?:all |the |Main )?(?:results|scores)\b/i.test(
+      item,
+    )
+  )
+    return true;
+  if (cosmeticPattern.test(item)) return false;
+
+  if (/^models$/i.test(category)) {
+    const additions = item.match(/^Added (.+?)\.?$/i)?.[1];
+    if (
+      additions &&
+      additions
+        .split(/,\s*(?:and\s+)?|\s+and\s+/i)
+        .every((name) =>
+          models.some(
+            (model) =>
+              normalizePublishedModel(model) === normalizePublishedModel(name),
+          ),
+        )
+    )
+      return true;
+    if (
+      /^(?:Updated|Replaced) .+\b(?:replacing|with)\b.+\bresults\b/i.test(item)
+    )
+      return true;
+  }
+
+  return /^(?:Added|Removed|Replaced|Updated|Corrected|Fixed|Changed) (?:.*\b)?(?:task set|tasks|results|scores|costs|pricing)\b/i.test(
+    item,
+  );
+};
+
+/**
+ * Finds the latest explicit results change for the FrontierCode v2.0 Main leaderboard.
+ * @param page - Publisher heading and changelog from the same HTML response.
+ * @param models - Model names in the current snapshot, used to confirm row additions.
+ * @returns Publisher date when both the version and cutover are verified.
+ */
+export const getFrontierCodePublicationDate = (
+  page: FrontierCodePublisherPage | undefined,
+  models: readonly string[],
+): string | undefined => {
+  if (!page?.displaysVersionTwo) return undefined;
+  const cutover = page.entries.find((entry) =>
+    entry.sections.some(({ items }) =>
+      items.some((item) => cutoverPattern.test(item)),
+    ),
+  );
+  const firstDay = getLocalCalendarDay(cutover?.date);
+  if (firstDay === undefined) return undefined;
+
+  let latestDate: string | undefined;
+  let latestDay = firstDay;
+  for (const entry of page.entries) {
+    const day = getLocalCalendarDay(entry.date);
+    if (day === undefined || day < latestDay) continue;
+    if (
+      entry.sections.some(({ category, items }) =>
+        items.some((item) => changesDisplayedResults(item, category, models)),
+      )
+    ) {
+      latestDay = day;
+      latestDate = entry.date;
+    }
+  }
+  return latestDate;
+};

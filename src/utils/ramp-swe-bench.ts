@@ -132,7 +132,9 @@ export const parseRampSweBenchLeaderboard = (csv: string): CostLeaderboard => {
     ) {
       configuration.attempts.set(task, attempt);
     }
-    latestRun = getLatestBenchmarkTimestamp(latestRun, row.timestamp);
+    if (attempt.completed) {
+      latestRun = getLatestBenchmarkTimestamp(latestRun, row.timestamp);
+    }
   }
 
   const rows: CostLeaderboardRow[] = [];

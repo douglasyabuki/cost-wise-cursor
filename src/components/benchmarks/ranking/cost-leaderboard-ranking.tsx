@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
+import { MeasurementValue } from "@/components/benchmarks/measurement-value";
+import { ConfigurationLabel } from "@/components/benchmarks/ranking/configuration-label";
 import {
   RankingModeToggle,
   SortableHeader,
@@ -9,12 +11,10 @@ import { createPerformanceRankingColumnHelper } from "@/components/benchmarks/ra
 import { ScoreBar } from "@/components/benchmarks/ranking/score-bar";
 import type { CostLeaderboardRow } from "@/types-and-constants/cost-leaderboard";
 import type { PerformanceRankingMode } from "@/types-and-constants/performance-ranking";
-import { formatChartPercentage, getScoreAxisPosition } from "@/utils/chart";
+import { formatChartPercentage } from "@/utils/chart";
 import { formatLeaderboardCost } from "@/utils/cost-leaderboard";
 import { getModelColor } from "@/utils/model-colors";
 import {
-  createScoreTicks,
-  getScoreAxisMaximum,
   getVisibleRankingRows,
   groupRowsByModel,
 } from "@/utils/performance-ranking";
@@ -23,6 +23,9 @@ type RankingRow = CostLeaderboardRow & { configurationLabel: string };
 
 /**
  * Source labels and data for the shared sortable benchmark ranking.
+ * @property mode - Controlled ranking detail.
+ * @property onModeChange - Commits a ranking detail change.
+ * @property waitingForCatalog - Defers the table until the preset can be matched.
  * @property id - Unique benchmark section prefix.
  * @property rows - Configurations available after dashboard filters.
  * @property scoreLabel - Column header used for the source score.
@@ -31,6 +34,9 @@ type RankingRow = CostLeaderboardRow & { configurationLabel: string };
  * @property formatScore - Optional formatter for a fractional score; defaults to a percentage.
  */
 interface CostLeaderboardRankingProps {
+  mode: PerformanceRankingMode;
+  onModeChange: (mode: PerformanceRankingMode) => void;
+  waitingForCatalog: boolean;
   id: string;
   rows: readonly RankingRow[];
   scoreLabel: string;
@@ -40,7 +46,6 @@ interface CostLeaderboardRankingProps {
 }
 
 const columnHelper = createPerformanceRankingColumnHelper<RankingRow>();
-const scoreValueWidth = "w-20";
 const formatPercentage = (score: number): string =>
   formatChartPercentage(score * 100);
 const compareByScore = (first: RankingRow, second: RankingRow): number =>
@@ -51,9 +56,12 @@ const compareByScore = (first: RankingRow, second: RankingRow): number =>
 /**
  * Renders a sortable model ranking with Best and All configuration views.
  * @param props - Filtered rows and source-specific score, cost, and attempt labels.
- * @returns A semantic ranking table. Best per model is selected initially.
+ * @returns A semantic ranking table.
  */
 export const CostLeaderboardRanking = ({
+  mode,
+  onModeChange,
+  waitingForCatalog,
   id,
   rows,
   scoreLabel,
@@ -61,7 +69,6 @@ export const CostLeaderboardRanking = ({
   sampleLabel,
   formatScore = formatPercentage,
 }: CostLeaderboardRankingProps) => {
-  const [mode, setMode] = useState<PerformanceRankingMode>("best");
   const groups = useMemo(
     () =>
       groupRowsByModel(
@@ -78,7 +85,6 @@ export const CostLeaderboardRanking = ({
     () => getVisibleRankingRows(groups, mode, compareByScore),
     [groups, mode],
   );
-  const maximum = getScoreAxisMaximum(visibleRows, (row) => row.score);
   const headingId = `${id}-model-ranking-title`;
 
   const columns = useMemo(
@@ -100,24 +106,30 @@ export const CostLeaderboardRanking = ({
             </span>
           ),
         }),
+        columnHelper.accessor("configurationLabel", {
+          header: ({ column }) => (
+            <SortableHeader column={column} label="Harness and effort" />
+          ),
+          sortDescFirst: false,
+          cell: ({ row }) => (
+            <ConfigurationLabel
+              className="max-w-56"
+              effort={row.original.effort}
+              harness={row.original.harness}
+            />
+          ),
+        }),
         columnHelper.accessor("score", {
           header: ({ column }) => (
             <SortableHeader column={column} label={scoreLabel} />
           ),
           sortDescFirst: true,
           cell: ({ row }) => (
-            <div className="flex min-w-64 items-center gap-3">
-              <ScoreBar
-                color={getModelColor(row.original.model)}
-                scorePosition={getScoreAxisPosition(
-                  row.original.score,
-                  maximum,
-                )}
-              />
-              <span className="w-20 text-right font-medium tabular-nums">
-                {formatScore(row.original.score)}
-              </span>
-            </div>
+            <ScoreBar
+              model={row.original.model}
+              score={row.original.score}
+              value={formatScore(row.original.score)}
+            />
           ),
         }),
         columnHelper.accessor((row) => row.cost ?? undefined, {
@@ -129,25 +141,23 @@ export const CostLeaderboardRanking = ({
           sortUndefined: "last",
           cell: ({ row }) => {
             const { cost, attempts, pricedAttempts } = row.original;
+            const note =
+              cost !== null &&
+              pricedAttempts !== undefined &&
+              pricedAttempts !== attempts
+                ? `${pricedAttempts} of ${attempts} priced`
+                : undefined;
             return (
-              <div className="text-right tabular-nums">
-                {cost === null ? "—" : formatLeaderboardCost(cost)}
-                {cost !== null &&
-                  pricedAttempts !== undefined &&
-                  pricedAttempts !== attempts && (
-                    <span className="text-muted-foreground block text-xs">
-                      {pricedAttempts} of {attempts} priced
-                    </span>
-                  )}
-              </div>
+              <MeasurementValue
+                value={
+                  cost === null
+                    ? "Cost unavailable"
+                    : formatLeaderboardCost(cost)
+                }
+                note={note}
+              />
             );
           },
-        }),
-        columnHelper.accessor("configurationLabel", {
-          header: ({ column }) => (
-            <SortableHeader column={column} label="Harness and effort" />
-          ),
-          sortDescFirst: false,
         }),
         ...(sampleLabel
           ? [
@@ -166,7 +176,7 @@ export const CostLeaderboardRanking = ({
             ]
           : []),
       ]),
-    [costLabel, formatScore, maximum, sampleLabel, scoreLabel],
+    [costLabel, formatScore, sampleLabel, scoreLabel],
   );
 
   return (
@@ -181,23 +191,23 @@ export const CostLeaderboardRanking = ({
         <RankingModeToggle
           allLabel="All configurations"
           label="Ranking detail"
-          onChange={setMode}
+          onChange={onModeChange}
           value={mode}
         />
       </div>
-      <PerformanceRankingTable
-        activeSelectedConfig={null}
-        ariaLabelledBy={headingId}
-        caption="Benchmark configurations. Activate a column header to change the sort."
-        columns={columns}
-        data={visibleRows}
-        emptyMessage="No configurations are selected."
-        getRowId={(row) => row.config}
-        scoreAxisMaximum={maximum}
-        scoreTicks={createScoreTicks(maximum)}
-        scoreValueWidthClassName={scoreValueWidth}
-        tableClassName="min-w-200"
-      />
+      {!waitingForCatalog && (
+        <PerformanceRankingTable
+          activeSelectedConfig={null}
+          ariaLabelledBy={headingId}
+          caption="Benchmark configurations. Activate a column header to change the sort."
+          columns={columns}
+          data={visibleRows}
+          emptyMessage="No configurations are selected."
+          getRowId={(row) => row.config}
+          mobileLabels={{ cost: costLabel, attempts: sampleLabel }}
+          tableClassName="md:min-w-170"
+        />
+      )}
     </section>
   );
 };

@@ -1,0 +1,367 @@
+{
+  "captureDate": "2026-12-03",
+  "method": "Fixed publisher feeds and Grok Build catalog. Applied Grok Build models, More efficient models, and All configurations in the pre-refactor dashboard. Where the old UI disabled a preset with zero matches, Clear captured the empty result.",
+  "metrics": "Scores are unrounded fractions. Costs are unrounded USD per the publisher's benchmark unit. Null means cost unavailable.",
+  "selections": [
+    {
+      "benchmark": "terminal-bench",
+      "version": "4.1",
+      "rows": [
+        {
+          "config": "[\"Anthropic\",\"Claude Opus 5.5\",\"Claude Code\",\"max\"]",
+          "score": 0.6576000000000001,
+          "cost": 14.298939393939392
+        },
+        {
+          "config": "[\"Google\",\"Gemini 4 Carbon\",\"Antigravity CLI\",\"high\"]",
+          "score": 0.6455,
+          "cost": 4.115909090909091
+        },
+        {
+          "config": "[\"OpenAI\",\"GPT-6 Luna\",\"Codex\",\"max\"]",
+          "score": 0.1515,
+          "cost": 0.2186060606060606
+        },
+        {
+          "config": "[\"OpenAI\",\"GPT-6.2 Sol\",\"Codex\",\"max\"]",
+          "score": 0.6152000000000001,
+          "cost": 1.0580606060606061
+        }
+      ]
+    },
+    {
+      "benchmark": "deep-swe",
+      "version": "v1.1",
+      "rows": [
+        {
+          "config": "mini_swe_agent_gemini_3_8_flash_high",
+          "score": 0.738255033557047,
+          "cost": 2.362349413758389
+        },
+        {
+          "config": "mini_swe_agent_gemini_3_8_flash_medium",
+          "score": 0.7101769911504425,
+          "cost": 1.9671024789823006
+        },
+        {
+          "config": "mini_swe_agent_gpt_6_astra_low",
+          "score": 0.6703539823008849,
+          "cost": 1.595223439159292
+        },
+        {
+          "config": "mini_swe_agent_gpt_6_astra_xhigh",
+          "score": 0.7411504424778761,
+          "cost": 4.429117203539823
+        },
+        {
+          "config": "mini_swe_agent_grok_4_6_low",
+          "score": 0.41648106904231624,
+          "cost": 1.0423604231625836
+        }
+      ]
+    },
+    {
+      "benchmark": "deep-swe",
+      "version": "v1",
+      "rows": [
+        {
+          "config": "mini_swe_agent_gemini_3_1_pro_preview_default",
+          "score": 0.09728506787330317,
+          "cost": 1.8365265176470589
+        }
+      ]
+    },
+    {
+      "benchmark": "frontier-code",
+      "version": "v2.0",
+      "subset": "main",
+      "rows": [
+        {
+          "config": "Claude Fable 5.2::max",
+          "score": 0.4823,
+          "cost": 55.868
+        },
+        {
+          "config": "Claude Fable 5.2::xhigh",
+          "score": 0.5018,
+          "cost": 17.734
+        },
+        {
+          "config": "Claude Haiku 5.5::high",
+          "score": 0.1927,
+          "cost": 0.139
+        },
+        {
+          "config": "Claude Haiku 5.5::low",
+          "score": 0.1059,
+          "cost": 0.065
+        },
+        {
+          "config": "Claude Haiku 5.5::max",
+          "score": 0.2893,
+          "cost": 0.366
+        },
+        {
+          "config": "Claude Haiku 5.5::xhigh",
+          "score": 0.2292,
+          "cost": 0.226
+        },
+        {
+          "config": "Claude Opus 5.5::max",
+          "score": 0.4734,
+          "cost": 12.821
+        },
+        {
+          "config": "Gemini 4 Neon::high",
+          "score": 0.4624,
+          "cost": 4.382
+        },
+        {
+          "config": "Gemini 4 Neon::xhigh",
+          "score": 0.4483,
+          "cost": 7.666
+        },
+        {
+          "config": "GPT-6 Luna::high",
+          "score": 0.165,
+          "cost": 0.115
+        },
+        {
+          "config": "GPT-6 Luna::low",
+          "score": 0.0405,
+          "cost": 0.023
+        },
+        {
+          "config": "GPT-6 Luna::max",
+          "score": 0.2274,
+          "cost": 0.174
+        },
+        {
+          "config": "GPT-6 Luna::medium",
+          "score": 0.1612,
+          "cost": 0.092
+        },
+        {
+          "config": "GPT-6 Luna::xhigh",
+          "score": 0.1844,
+          "cost": 0.132
+        },
+        {
+          "config": "GPT-6.1 Sol::high",
+          "score": 0.3509,
+          "cost": 0.647
+        },
+        {
+          "config": "GPT-6.1 Sol::low",
+          "score": 0.2574,
+          "cost": 0.341
+        },
+        {
+          "config": "GPT-6.2 Astra::xhigh",
+          "score": 0.4412,
+          "cost": 4.289
+        },
+        {
+          "config": "GPT-6.2 Sol::high",
+          "score": 0.3972,
+          "cost": 0.876
+        },
+        {
+          "config": "GPT-6.2 Sol::low",
+          "score": 0.3314,
+          "cost": 0.402
+        },
+        {
+          "config": "GPT-6.2 Sol::max",
+          "score": 0.4376,
+          "cost": 1.287
+        },
+        {
+          "config": "GPT-6.2 Sol::medium",
+          "score": 0.3829,
+          "cost": 0.685
+        },
+        {
+          "config": "GPT-6.2 Sol::xhigh",
+          "score": 0.3978,
+          "cost": 0.98
+        }
+      ]
+    },
+    {
+      "benchmark": "frontier-code",
+      "version": "v1.1",
+      "subset": "main",
+      "rows": []
+    },
+    {
+      "benchmark": "frontier-code",
+      "version": "v1.1",
+      "subset": "extended",
+      "rows": []
+    },
+    {
+      "benchmark": "frontier-code",
+      "version": "v1",
+      "subset": "main",
+      "rows": [
+        {
+          "config": "Gemini 3.1 Pro::high",
+          "score": 0.1668,
+          "cost": 2.4112
+        },
+        {
+          "config": "Gemini 3.1 Pro::low",
+          "score": 0.165,
+          "cost": 2.5151
+        }
+      ]
+    },
+    {
+      "benchmark": "frontier-code",
+      "version": "v1",
+      "subset": "extended",
+      "rows": [
+        {
+          "config": "Gemini 3.1 Pro::high",
+          "score": 0.3307,
+          "cost": 2.2139
+        },
+        {
+          "config": "Gemini 3.1 Pro::low",
+          "score": 0.3423,
+          "cost": 2.2618
+        }
+      ]
+    },
+    {
+      "benchmark": "ai-coding-daily",
+      "version": "live",
+      "rows": [
+        {
+          "config": "[\"Claude Haiku 5.5\",\"Claude Code\",\"high\"]",
+          "score": 0.7907,
+          "cost": 0.0465
+        },
+        {
+          "config": "[\"Claude Haiku 5.5\",\"Claude Code\",\"medium\"]",
+          "score": 0.7903,
+          "cost": 0.0335
+        },
+        {
+          "config": "[\"Claude Opus 5.5\",\"Claude Code\",\"high\"]",
+          "score": 0.9184,
+          "cost": 0.832
+        },
+        {
+          "config": "[\"GPT-6 Luna\",\"Codex CLI\",\"high\"]",
+          "score": 0.7222,
+          "cost": 0.0115
+        },
+        {
+          "config": "[\"GPT-6 Luna\",\"Codex CLI\",\"max\"]",
+          "score": 0.7879999999999999,
+          "cost": 0.0285
+        },
+        {
+          "config": "[\"GPT-6 Luna\",\"Codex CLI\",\"medium\"]",
+          "score": 0.5954,
+          "cost": 0.01
+        },
+        {
+          "config": "[\"GPT-6 Luna\",\"Codex CLI\",\"xhigh\"]",
+          "score": 0.76,
+          "cost": 0.0255
+        },
+        {
+          "config": "[\"GPT-6.2 Astra\",\"Codex CLI\",\"high\"]",
+          "score": 0.9174,
+          "cost": 0.7175
+        },
+        {
+          "config": "[\"GPT-6.2 Astra\",\"Codex CLI\",\"medium\"]",
+          "score": 0.9106000000000001,
+          "cost": 0.4795
+        },
+        {
+          "config": "[\"GPT-6.2 Sol\",\"Codex CLI\",\"high\"]",
+          "score": 0.9074,
+          "cost": 0.2995
+        },
+        {
+          "config": "[\"GPT-6.2 Sol\",\"Codex CLI\",\"low\"]",
+          "score": 0.8942,
+          "cost": 0.1325
+        },
+        {
+          "config": "[\"GPT-6.2 Sol\",\"Codex CLI\",\"medium\"]",
+          "score": 0.8993000000000001,
+          "cost": 0.219
+        }
+      ]
+    },
+    {
+      "benchmark": "ramp-swe-bench",
+      "version": "v2.1",
+      "subset": "native",
+      "rows": [
+        {
+          "config": "[\"anthropic/claude-haiku-5-5-high\",\"claude-code\"]",
+          "score": 0.574,
+          "cost": 0.279097384
+        },
+        {
+          "config": "[\"openai/gpt-6-luna-high\",\"codex\"]",
+          "score": 0.524,
+          "cost": 0.07089545399999998
+        },
+        {
+          "config": "[\"openai/gpt-6.1-terra-high\",\"codex\"]",
+          "score": 0.704,
+          "cost": 0.4625935559999999
+        },
+        {
+          "config": "[\"openai/gpt-6.2-astra-high\",\"codex\"]",
+          "score": 0.764,
+          "cost": 3.3096367599999996
+        },
+        {
+          "config": "[\"openai/gpt-6.2-sol-high\",\"codex\"]",
+          "score": 0.734,
+          "cost": 1.0499647800000007
+        }
+      ]
+    }
+  ],
+  "terminalBenchEdgeCase": {
+    "source": "Synthetic Terminal-Bench 4.1 fixture",
+    "covers": [
+      "Equal-cost ties",
+      "Same-model configurations",
+      "Missing cost",
+      "Unmatched model excluded before efficiency comparison"
+    ],
+    "rows": [
+      {
+        "config": "[\"Anthropic\",\"Claude Opus 5.5\",\"Test Harness\",\"max\"]",
+        "score": 0.69,
+        "cost": 1
+      },
+      {
+        "config": "[\"OpenAI\",\"GPT-6 Luna\",\"Test Harness\",\"low\"]",
+        "score": 0.12,
+        "cost": null
+      },
+      {
+        "config": "[\"OpenAI\",\"GPT-6.2 Sol\",\"Test Harness\",\"high\"]",
+        "score": 0.55,
+        "cost": 0.8
+      },
+      {
+        "config": "[\"OpenAI\",\"GPT-6.2 Sol\",\"Test Harness\",\"max\"]",
+        "score": 0.6,
+        "cost": 1
+      }
+    ]
+  }
+}

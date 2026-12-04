@@ -10,6 +10,11 @@ three questions.
 
 Agent Model Guide is an independent comparison tool.
 
+[Picks](/) opens the Grok Build shortlist. It groups all qualifying model
+configurations by benchmark, highest score first, and shows coverage for sources outside the freshness
+window or with run dates only. [Benchmarks](/benchmarks) opens Terminal-Bench 4.1
+and provides access to all five dashboards.
+
 ## Data sources
 
 ### Terminal-Bench 4.1
@@ -74,11 +79,9 @@ leaderboard documents:
 - [FrontierCode 1.1 leaderboard JSON](https://cognition.com/data/frontier-code-1.1/data.json)
 - [FrontierCode 1.0 leaderboard JSON](https://cognition.com/data/frontier-code/data.json)
 
-The app requests the documents in parallel through same-origin
-`/frontier-code/data/…` routes. The dashboard defaults to `v2.0`, which reports
-`Main (132)`. The archived `v1.1` and `v1` versions offer `Main (100)` and
-`Extended (150)`. Version and subset selection use the cached data. The ranking
-offers Best or All effort levels and sortable column headers.
+The dashboard requests and caches each version independently. It defaults to
+`v2.0` and its Main subset. The archived `v1.1` and `v1` versions also offer
+an Extended subset.
 
 FrontierCode fields are mapped as follows:
 
@@ -130,19 +133,25 @@ unmatched models.
 
 ## Filters and visualizations
 
-### Benchmark tabs and filters
+### Navigation and filters
 
-Terminal-Bench 4.1 opens by default. Each benchmark has its own configuration
-filters, source status, comparison chart, and ranking. Changing a version,
-subset, model, or configuration updates both visualizations for that benchmark.
-Results without reported cost remain eligible for the ranking.
+Each benchmark has its own source history, comparison chart, and ranking.
+The URL stores the benchmark, version, subset, Grok Build preset, efficiency
+filter, and ranking detail. For example, this link opens [FrontierCode v2.0
+Main with the shortlist filters](/benchmarks/frontier-code?version=v2.0&subset=main&models=grok&efficient=1&detail=all).
+Configuration edits, Clear, chart controls, and ranking sort are local.
+The [dashboard parity baseline](docs/dashboard-baseline.json) records the raw
+scores and costs used to verify the refactor.
 
 DeepSWE has `v1` and `v1.1` version controls. FrontierCode adds `v2.0` and
 shows a subset control for `v1` and `v1.1`.
 
 The configuration menu supports individual models and reasoning-effort levels.
-The **Grok Build models** preset selects all configurations for models matched to
-the catalog.
+The **Grok Build models** action reapplies every catalog match. **Select all**
+clears that preset and any local exclusions. **More efficient models** hides a
+configuration only when another selected model has a strictly lower observed
+cost and an equal or higher score. Equal-cost configurations and rows with
+missing cost remain eligible.
 
 ### DeepSWE efficiency chart
 
@@ -179,7 +188,7 @@ The configuration-detail control provides two views:
 
 - **Best** — shows the highest available reasoning-effort configuration for
   each selected model. Pass@1 breaks ties at the same effort level.
-- **All effort levels** — shows every selected configuration.
+- **All configurations** — shows every selected configuration.
 
 Cost efficiency is calculated as:
 
@@ -194,8 +203,8 @@ data remain last in either sort direction.
 Each DeepSWE row shows the model and effort, Pass@1 with its confidence
 interval, average benchmark cost, cost efficiency, average output tokens, and
 average agent steps. The table has no separate model or benchmark-version
-filter, which keeps both visualizations in sync. The complete column set stays
-available on small screens through horizontal scrolling.
+filter, which keeps both visualizations in sync. Score bars use a consistent 0–100 scale. On small screens, the bar spans the row
+below the model and configuration, with cost displayed underneath.
 
 The cost-efficiency score uses DeepSWE's observed benchmark cost. It is not an
 estimate of the cost of running the model in Grok Build.
@@ -239,12 +248,12 @@ them. Benchmark-specific files retain their `deep-swe-` or `frontier-code-`
 prefixes so their ownership is clear in imports and editor tabs.
 
 State and event handlers live in the components that consume them. Shared pure
-grouping, ranking, and score-axis calculations live in
+grouping and ranking calculations live in
 `src/utils/performance-ranking.ts`; provider palettes and stable model colors
 live in `src/utils/model-colors.ts`. Benchmark parsing and formatting remain in
 their domain utilities under `src/utils/`.
 
-`src/pages/home.tsx` composes the benchmark tabs. Data fetching lives in
+`src/pages/picks.tsx` and `src/pages/benchmarks.tsx` compose the two views. Data fetching lives in
 `src/services/`, and shared data contracts and constants live in
 `src/types-and-constants/`.
 
@@ -305,6 +314,14 @@ Keep the browser-facing paths stable so the service layer works in both local
 development and production.
 
 ## Data freshness and limitations
+
+Picks requires a publisher update date tied to the displayed benchmark version.
+The window starts after the viewer’s local calendar day one month ago and ends
+today. The cutoff clamps to the previous month’s last day when needed.
+Terminal-Bench uses Harbor’s 4.1 snapshot update, DeepSWE uses the v1.1
+artifact date, and FrontierCode uses the latest results change in the verified
+v2.0 changelog. AI Coding Daily and Ramp SWE-Bench appear in coverage, with
+their latest run dates available on demand.
 
 - Grok Build can update the headings, pricing formats, and URLs in its model
   documentation.

@@ -7,13 +7,11 @@ import { Toggle } from "@/components/ui/toggle";
  *
  * @property hiddenConfigurationCount - Number of outperformed configurations hidden by the view.
  * @property showMoreEfficientOnly - Whether the reduced model set is active.
- * @property modelCount - Number of selected models.
  * @property onShowMoreEfficientOnlyChange - Called when the toggle state changes.
  */
 export interface ModelEfficiencyToggleProps {
   hiddenConfigurationCount: number;
   showMoreEfficientOnly: boolean;
-  modelCount: number;
   onShowMoreEfficientOnlyChange: (showMoreEfficientOnly: boolean) => void;
 }
 
@@ -29,19 +27,15 @@ export interface ModelEfficiencyToggleProps {
  */
 export const ModelEfficiencyToggle = ({
   hiddenConfigurationCount,
-  modelCount,
   onShowMoreEfficientOnlyChange,
   showMoreEfficientOnly,
 }: ModelEfficiencyToggleProps) => {
-  const canShowMoreEfficientOnly = modelCount > 1;
   const status = showMoreEfficientOnly
     ? hiddenConfigurationCount === 0
       ? "No outperformed configurations found."
-      : `${hiddenConfigurationCount} outperformed configuration${hiddenConfigurationCount === 1 ? " is" : "s are"} hidden from the charts.`
+      : `${hiddenConfigurationCount} outperformed configuration${hiddenConfigurationCount === 1 ? " is" : "s are"} hidden from the chart and ranking.`
     : "";
-  const viewLabel = showMoreEfficientOnly
-    ? "More efficient models"
-    : "All models";
+  const viewLabel = "More efficient models";
   const viewDescription = showMoreEfficientOnly
     ? "Show all selected configurations"
     : "Show only more efficient models based on cost and score";
@@ -50,7 +44,6 @@ export const ModelEfficiencyToggle = ({
     <div className="flex flex-wrap items-center gap-2">
       <Toggle
         aria-label={viewLabel}
-        disabled={!showMoreEfficientOnly && !canShowMoreEfficientOnly}
         onPressedChange={onShowMoreEfficientOnlyChange}
         pressed={showMoreEfficientOnly}
         size="sm"
@@ -58,11 +51,20 @@ export const ModelEfficiencyToggle = ({
         variant="default"
       >
         {showMoreEfficientOnly ? (
-          <ChartColumnIncreasing aria-hidden data-icon="inline-start" />
+          <ChartColumnIncreasing
+            aria-hidden
+            className="hidden min-[360px]:inline"
+            data-icon="inline-start"
+          />
         ) : (
-          <ChartColumn aria-hidden data-icon="inline-start" />
+          <ChartColumn
+            aria-hidden
+            className="hidden min-[360px]:inline"
+            data-icon="inline-start"
+          />
         )}
-        {viewLabel}
+        <span className="min-[360px]:hidden">More efficient</span>
+        <span className="hidden min-[360px]:inline">{viewLabel}</span>
       </Toggle>
 
       {showMoreEfficientOnly && (

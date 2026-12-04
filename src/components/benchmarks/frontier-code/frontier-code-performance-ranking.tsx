@@ -1,5 +1,7 @@
 import { type ReactElement, useCallback, useMemo, useState } from "react";
 
+import { MeasurementValue } from "@/components/benchmarks/measurement-value";
+import { EffortBadge } from "@/components/benchmarks/ranking/configuration-label";
 import {
   RankingModeToggle,
   SortableHeader,
@@ -7,11 +9,10 @@ import {
 import { PerformanceRankingTable } from "@/components/benchmarks/ranking/performance-ranking-table";
 import { createPerformanceRankingColumnHelper } from "@/components/benchmarks/ranking/performance-ranking-table-config";
 import { ScoreBar } from "@/components/benchmarks/ranking/score-bar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { benchmarkSources } from "@/types-and-constants/benchmark-sources";
 import type { FrontierCodeLeaderboardRow } from "@/types-and-constants/frontier-code";
 import type { PerformanceRankingMode } from "@/types-and-constants/performance-ranking";
-import { getScoreAxisPosition } from "@/utils/chart";
 import {
   compareFrontierCodeModelNames,
   formatFrontierCodeCost,
@@ -23,11 +24,16 @@ import {
 } from "@/utils/frontier-code";
 import { getModelColor } from "@/utils/model-colors";
 import {
-  createScoreTicks,
-  getScoreAxisMaximum,
   getVisibleRankingRows,
   groupRowsByModel,
 } from "@/utils/performance-ranking";
+
+const FRONTIER_CODE_MOBILE_LABELS = {
+  cost: benchmarkSources["frontier-code"].costLabel,
+  passRate: "Pass rate",
+  efficiency: "Cost efficiency",
+  flagged: "Flagged",
+};
 
 const columnHelper =
   createPerformanceRankingColumnHelper<FrontierCodeLeaderboardRow>();
@@ -63,17 +69,19 @@ const compareGroupsByScore = (
   second.bestRow.score - first.bestRow.score ||
   compareFrontierCodeModelNames(first.model, second.model);
 
-/** Reads the fractional FrontierCode score for the shared axis. */
-const getFrontierCodeAxisScore = (row: FrontierCodeLeaderboardRow): number =>
-  row.score;
-
 /**
  * Properties for the FrontierCode performance ranking.
  *
+ * @property mode - Controlled ranking detail.
+ * @property onModeChange - Commits a ranking detail change.
+ * @property waitingForCatalog - Defers the table until the preset can be matched.
  * @property rows - Filtered FrontierCode configurations to display.
  * @property onConfigSelect - Optional callback when a configuration is selected or cleared.
  */
 interface FrontierCodePerformanceRankingProps {
+  mode: PerformanceRankingMode;
+  onModeChange: (mode: PerformanceRankingMode) => void;
+  waitingForCatalog: boolean;
   rows: readonly FrontierCodeLeaderboardRow[];
   onConfigSelect?: (config: string | null) => void;
 }
@@ -85,6 +93,9 @@ interface FrontierCodePerformanceRankingProps {
  * @returns Interactive FrontierCode ranking table.
  */
 export const FrontierCodePerformanceRanking = ({
+  mode,
+  onModeChange,
+  waitingForCatalog,
   onConfigSelect,
   rows,
 }: FrontierCodePerformanceRankingProps): ReactElement => {
@@ -92,23 +103,16 @@ export const FrontierCodePerformanceRanking = ({
     () => groupRowsByModel(rows, getBestScoreRow, compareGroupsByScore),
     [rows],
   );
-  const [rankingMode, setRankingMode] =
-    useState<PerformanceRankingMode>("best");
   const [selectedConfig, setSelectedConfig] = useState<string | null>(null);
   const visibleRows = useMemo(
-    () => getVisibleRankingRows(modelGroups, rankingMode, compareByScore),
-    [modelGroups, rankingMode],
+    () => getVisibleRankingRows(modelGroups, mode, compareByScore),
+    [modelGroups, mode],
   );
   const activeSelectedConfig =
     selectedConfig !== null &&
     visibleRows.some((row) => row.config === selectedConfig)
       ? selectedConfig
       : null;
-  const scoreAxisMaximum = getScoreAxisMaximum(
-    visibleRows,
-    getFrontierCodeAxisScore,
-  );
-  const scoreTicks = createScoreTicks(scoreAxisMaximum);
 
   const handleConfigSelect = useCallback(
     (config: string): void => {
@@ -120,7 +124,7 @@ export const FrontierCodePerformanceRanking = ({
   );
 
   const handleRankingModeChange = (mode: PerformanceRankingMode): void => {
-    setRankingMode(mode);
+    onModeChange(mode);
     setSelectedConfig(null);
     onConfigSelect?.(null);
   };
@@ -162,36 +166,65 @@ export const FrontierCodePerformanceRanking = ({
                   style={{ backgroundColor: getModelColor(item.model) }}
                 />
                 <span className="truncate font-medium">{item.model}</span>
-                <Badge
-                  className="shrink-0 font-mono text-[10px]"
-                  variant="outline"
-                >
-                  {item.reasoning_effort.toUpperCase()}
-                </Badge>
+                <EffortBadge effort={item.reasoning_effort} />
               </Button>
             );
           },
         }),
+        columnHelper.accessor("harness", {
+          header: ({ column }) => (
+            <SortableHeader column={column} label="Harness" />
+          ),
+          sortDescFirst: false,
+          cell: ({ row }) => (
+            <span className="block max-w-40 truncate">
+              {row.original.harness}
+            </span>
+          ),
+        }),
         columnHelper.accessor("score", {
           header: ({ column }) => (
-            <SortableHeader column={column} label="FrontierCode score" />
+            <SortableHeader
+              column={column}
+              label={benchmarkSources["frontier-code"].scoreLabel}
+            />
           ),
           sortDescFirst: true,
           cell: ({ row }) => (
-            <div className="flex min-w-64 items-center gap-3">
-              <ScoreBar
-                color={getModelColor(row.original.model)}
-                scorePosition={getScoreAxisPosition(
-                  row.original.score,
-                  scoreAxisMaximum,
-                )}
-              />
-              <span className="w-14 text-right font-medium tabular-nums">
-                {formatFrontierCodeScore(row.original.score)}
-              </span>
-            </div>
+            <ScoreBar
+              model={row.original.model}
+              score={row.original.score}
+              value={formatFrontierCodeScore(row.original.score)}
+            />
           ),
         }),
+        columnHelper.accessor(
+          (row) =>
+            row.cost !== null && Number.isFinite(row.cost)
+              ? row.cost
+              : undefined,
+          {
+            id: "cost",
+            header: ({ column }) => (
+              <SortableHeader
+                column={column}
+                compact
+                label={benchmarkSources["frontier-code"].costLabel}
+              />
+            ),
+            sortDescFirst: true,
+            sortUndefined: "last",
+            cell: ({ row }) => (
+              <MeasurementValue
+                value={
+                  row.original.cost === null
+                    ? "Cost unavailable"
+                    : formatFrontierCodeCost(row.original.cost)
+                }
+              />
+            ),
+          },
+        ),
         columnHelper.accessor("pass_rate", {
           id: "passRate",
           header: ({ column }) => (
@@ -204,25 +237,6 @@ export const FrontierCodePerformanceRanking = ({
             </span>
           ),
         }),
-        columnHelper.accessor(
-          (row) =>
-            row.cost !== null && Number.isFinite(row.cost)
-              ? row.cost
-              : undefined,
-          {
-            id: "cost",
-            header: ({ column }) => (
-              <SortableHeader column={column} compact label="Avg cost" />
-            ),
-            sortDescFirst: true,
-            sortUndefined: "last",
-            cell: ({ row }) => (
-              <span className="block text-right tabular-nums">
-                {formatFrontierCodeCost(row.original.cost)}
-              </span>
-            ),
-          },
-        ),
         columnHelper.accessor(
           (row) => getFrontierCodeCostEfficiency(row) ?? undefined,
           {
@@ -241,17 +255,6 @@ export const FrontierCodePerformanceRanking = ({
             ),
           },
         ),
-        columnHelper.accessor("harness", {
-          header: ({ column }) => (
-            <SortableHeader column={column} label="Harness" />
-          ),
-          sortDescFirst: false,
-          cell: ({ row }) => (
-            <span className="block max-w-40 truncate">
-              {row.original.harness}
-            </span>
-          ),
-        }),
         columnHelper.accessor(
           (row) =>
             row.flagged_rate !== null && Number.isFinite(row.flagged_rate)
@@ -274,7 +277,7 @@ export const FrontierCodePerformanceRanking = ({
           },
         ),
       ]),
-    [activeSelectedConfig, handleConfigSelect, scoreAxisMaximum],
+    [activeSelectedConfig, handleConfigSelect],
   );
 
   return (
@@ -290,25 +293,26 @@ export const FrontierCodePerformanceRanking = ({
           Model ranking
         </h3>
         <RankingModeToggle
+          allLabel="All configurations"
           label="Ranking detail"
           onChange={handleRankingModeChange}
-          value={rankingMode}
+          value={mode}
         />
       </div>
 
-      <PerformanceRankingTable
-        activeSelectedConfig={activeSelectedConfig}
-        ariaLabelledBy="frontier-code-model-ranking-title"
-        caption="FrontierCode configurations. Activate a column header to change the sort."
-        columns={columns}
-        data={visibleRows}
-        emptyMessage="No configurations are selected."
-        getRowId={(row) => row.config}
-        scoreAxisMaximum={scoreAxisMaximum}
-        scoreTicks={scoreTicks}
-        scoreValueWidthClassName="w-14"
-        tableClassName="min-w-300"
-      />
+      {!waitingForCatalog && (
+        <PerformanceRankingTable
+          activeSelectedConfig={activeSelectedConfig}
+          ariaLabelledBy="frontier-code-model-ranking-title"
+          caption="FrontierCode configurations. Activate a column header to change the sort."
+          columns={columns}
+          data={visibleRows}
+          emptyMessage="No configurations are selected."
+          getRowId={(row) => row.config}
+          mobileLabels={FRONTIER_CODE_MOBILE_LABELS}
+          tableClassName="md:min-w-200"
+        />
+      )}
     </section>
   );
 };

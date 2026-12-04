@@ -65,5 +65,6 @@ export const GrokBuildService = {
       gcTime: 24 * 60 * 60 * 1_000,
 
       retry: 2,
+      retryOnMount: false,
     }),
 } as const;

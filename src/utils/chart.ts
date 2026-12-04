@@ -133,15 +133,3 @@ export const calculateAxisTickStep = (
   if (normalizedStep >= 2) return 5 * magnitude;
   return 2 * magnitude;
 };
-
-/**
- * Converts a fractional score into a clamped percentage of a score axis.
- *
- * @param score - Fractional score to position.
- * @param axisMaximum - Axis maximum in percentage points.
- * @returns A percentage position between zero and 100.
- */
-export const getScoreAxisPosition = (
-  score: number,
-  axisMaximum: number,
-): number => Math.min(100, Math.max(0, (score * 100 * 100) / axisMaximum));

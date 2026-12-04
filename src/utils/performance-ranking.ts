@@ -6,8 +6,6 @@ type PerformanceRankingModelGroup<TRow extends PerformanceRankingRow> = {
   rows: readonly TRow[];
   bestRow: TRow;
 };
-const SCORE_TICK_STEP = 20;
-const MINIMUM_SCORE_AXIS_MAXIMUM = 80;
 
 /**
  * Groups ranking rows by model and orders the groups without mutating the input.
@@ -56,36 +54,3 @@ export const getVisibleRankingRows = <TRow extends PerformanceRankingRow>(
   groups
     .flatMap((group) => (mode === "best" ? [group.bestRow] : group.rows))
     .sort(compareRows);
-
-/**
- * Computes a ranking axis ceiling in percentage points, bounded from 80 to 100.
- * @param rows - Visible configurations.
- * @param getScore - Reads a finite fractional score or confidence upper bound.
- * @returns Axis maximum rounded up to a 20-point interval; empty rows yield 80.
- */
-export const getScoreAxisMaximum = <TRow>(
-  rows: readonly TRow[],
-  getScore: (row: TRow) => number,
-): number => {
-  const highestScore = Math.max(0, ...rows.map((row) => getScore(row) * 100));
-
-  return Math.min(
-    100,
-    Math.max(
-      MINIMUM_SCORE_AXIS_MAXIMUM,
-      Math.ceil(highestScore / SCORE_TICK_STEP) * SCORE_TICK_STEP,
-    ),
-  );
-};
-
-/**
- * Creates percentage ticks from zero through the last 20-point interval.
- * @param maximum - Nonnegative axis maximum in percentage points.
- * @returns Ascending percentage tick values.
- * @example createScoreTicks(80) // [0, 20, 40, 60, 80]
- */
-export const createScoreTicks = (maximum: number): number[] =>
-  Array.from(
-    { length: Math.floor(maximum / SCORE_TICK_STEP) + 1 },
-    (_, index) => index * SCORE_TICK_STEP,
-  );

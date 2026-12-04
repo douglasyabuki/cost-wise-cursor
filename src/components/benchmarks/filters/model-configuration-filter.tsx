@@ -1,4 +1,4 @@
-import { ChevronDown, SearchIcon, X } from "lucide-react";
+import { ChevronDown, ListFilter, SearchIcon, X } from "lucide-react";
 import { type ReactElement, useId, useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,8 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -49,36 +51,46 @@ export interface ModelConfigurationGroup {
   rows: readonly ModelConfigurationOption[];
 }
 
+/** Shareable starting selection for the configuration filter. */
+export type ModelConfigurationPreset = "all" | "grok-build";
+
 /**
- * Prepared model groups and controlled configuration selection with a Grok Build preset.
+ * Prepared model groups and controlled configuration selection with presets.
  * All selection values and callbacks are required; search and menu state are local.
  *
- * @property grokBuildMatchedCount - Number of models matched to the Grok Build catalog.
+ * @property preset - Shareable preset the current selection starts from.
+ * @property modified - Whether manual edits diverge from the preset; the trigger then reads "Custom selection".
+ * @property grokBuildCount - Configurations matched to the Grok Build catalog; the preset is disabled at zero.
  * @property hiddenConfigIds - Configuration ids hidden by the efficiency view.
  * @property models - Prepared model groups and configuration options.
  * @property selectedConfigs - Configuration ids currently selected by the user.
  * @property totalCount - Total number of available configurations.
- * @property onSelectGrokBuildModels - Selects all configurations for matched models.
+ * @property onPresetChange - Applies a preset and discards manual edits.
  * @property onToggleModel - Toggles every configuration for one model.
  * @property onToggleLevels - Applies the selected levels for one model.
- * @property onShowAll - Selects every available configuration.
  * @property onHideAll - Clears the current configuration selection.
  */
 export interface ModelConfigurationFilterProps {
-  grokBuildMatchedCount: number;
+  preset: ModelConfigurationPreset;
+  modified: boolean;
+  grokBuildCount: number;
   hiddenConfigIds: ReadonlySet<string>;
   models: readonly ModelConfigurationGroup[];
   selectedConfigs: ReadonlySet<string>;
   totalCount: number;
-  onSelectGrokBuildModels: () => void;
+  onPresetChange: (preset: ModelConfigurationPreset) => void;
   onToggleModel: (configs: readonly string[]) => void;
   onToggleLevels: (
     configs: readonly string[],
     selectedConfigs: ReadonlySet<string>,
   ) => void;
-  onShowAll: () => void;
   onHideAll: () => void;
 }
+
+const PRESET_LABELS: Record<ModelConfigurationPreset, string> = {
+  all: "All models",
+  "grok-build": "Grok Build models",
+};
 
 const formatEffortLabel = (effort: string): string => {
   switch (effort.toLowerCase()) {
@@ -92,20 +104,23 @@ const formatEffortLabel = (effort: string): string => {
 };
 
 /**
- * Renders the shared model and reasoning-effort selector.
+ * Renders the shared model and reasoning-effort selector as one menu.
+ * The trigger names the active preset, or "Custom selection" after manual edits,
+ * followed by the selected count; presets, clearing, and per-model levels live inside.
  * @param props - Prepared options, controlled selection, and selection callbacks.
  * @returns A searchable menu with labeled controls and instance-specific checkbox IDs.
  */
 export const ModelConfigurationFilter = ({
-  grokBuildMatchedCount,
+  preset,
+  modified,
+  grokBuildCount,
   hiddenConfigIds,
   models,
   selectedConfigs,
   totalCount,
-  onSelectGrokBuildModels,
+  onPresetChange,
   onToggleModel,
   onToggleLevels,
-  onShowAll,
   onHideAll,
 }: ModelConfigurationFilterProps): ReactElement => {
   const filterId = useId();
@@ -121,13 +136,23 @@ export const ModelConfigurationFilter = ({
     [models, normalizedSearchQuery],
   );
 
+  const scopeLabel = modified ? "Custom selection" : PRESET_LABELS[preset];
+
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" />}>
-        Configs{" "}
-        <span className="text-muted-foreground tabular-nums">
-          ({selectedConfigs.size}/{totalCount})
-        </span>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            aria-label={`${scopeLabel}, ${selectedConfigs.size} of ${totalCount} configurations selected`}
+            variant="outline"
+          />
+        }
+      >
+        <ListFilter aria-hidden data-icon="inline-start" />
+        {scopeLabel}
+        <Badge className="font-mono tabular-nums" variant="secondary">
+          {selectedConfigs.size}/{totalCount}
+        </Badge>
         <ChevronDown aria-hidden data-icon="inline-end" />
       </DropdownMenuTrigger>
 
@@ -136,27 +161,41 @@ export const ModelConfigurationFilter = ({
         className="w-80 max-w-(--available-width)"
       >
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Filter configurations</DropdownMenuLabel>
-          <DropdownMenuItem onClick={onShowAll}>Select all</DropdownMenuItem>
-          <DropdownMenuItem onClick={onHideAll}>Clear</DropdownMenuItem>
-        </DropdownMenuGroup>
-
-        <DropdownMenuSeparator />
-
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Grok Build availability</DropdownMenuLabel>
-          <div className="grid px-2 pb-2">
-            <Button
-              aria-label={`Select ${grokBuildMatchedCount} Grok Build models`}
-              disabled={grokBuildMatchedCount === 0}
-              onClick={onSelectGrokBuildModels}
-              size="sm"
-              type="button"
-              variant="outline"
+          <DropdownMenuLabel>Preset</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            onValueChange={(value: ModelConfigurationPreset) =>
+              onPresetChange(value)
+            }
+            value={modified ? "" : preset}
+          >
+            <DropdownMenuRadioItem value="all">
+              {PRESET_LABELS.all}
+              <span className="text-muted-foreground ml-auto font-mono text-xs tabular-nums">
+                {totalCount}
+              </span>
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem
+              disabled={grokBuildCount === 0}
+              value="grok-build"
             >
-              Grok Build models
-            </Button>
-          </div>
+              {PRESET_LABELS["grok-build"]}
+              <span className="text-muted-foreground ml-auto font-mono text-xs tabular-nums">
+                {grokBuildCount}
+              </span>
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+          {modified && (
+            <p className="text-muted-foreground px-1.5 py-1 text-xs">
+              Custom selection. Choose a preset to reset.
+            </p>
+          )}
+          <DropdownMenuItem
+            disabled={selectedConfigs.size === 0}
+            onClick={onHideAll}
+          >
+            <X aria-hidden />
+            Clear selection
+          </DropdownMenuItem>
         </DropdownMenuGroup>
 
         <DropdownMenuSeparator />

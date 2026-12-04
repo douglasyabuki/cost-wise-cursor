@@ -5,6 +5,7 @@ import {
   type EfficiencyChartSeries,
   ModelEfficiencyChart,
 } from "@/components/benchmarks/efficiency/model-efficiency-chart";
+import { benchmarkSources } from "@/types-and-constants/benchmark-sources";
 import type { FrontierCodeLeaderboardRow } from "@/types-and-constants/frontier-code";
 import { calculateAxisTickStep, formatCostAxisTick } from "@/utils/chart";
 import {
@@ -137,14 +138,15 @@ export const FrontierCodeEfficiencyChart = ({
     [availableRows],
   );
   const costAxis = useMemo(() => getCostAxis(series), [series]);
+  const { scoreLabel, costLabel } = benchmarkSources["frontier-code"];
   const description =
-    "Tests and weighted rubrics grade whether patches for maintainer-designed tasks are ready to merge. Missing a required criterion scores zero. Cost is mean USD per attempt at published API rates.";
+    "Tests and weighted rubrics grade whether patches for maintainer-designed tasks are ready to merge. Missing a required criterion scores zero. Cost is mean USD per rollout at published API rates.";
 
   return (
     <ModelEfficiencyChart
       availableConfigs={availableConfigs}
       chartAriaDescription={description}
-      chartAriaLabel="FrontierCode score by benchmark cost"
+      chartAriaLabel={`FrontierCode ${scoreLabel} by ${costLabel}`}
       emptyMessage="No data is available for the selected configurations."
       formatXAxisTick={formatCostAxisTick}
       formatXAxisValue={formatFrontierCodeCost}
@@ -158,10 +160,10 @@ export const FrontierCodeEfficiencyChart = ({
       series={series}
       showAllPointLabels={showAllPointLabels}
       showModelLines={showModelLines}
-      xAxisLabel="Benchmark cost"
+      xAxisLabel={costLabel}
       xAxisMaximum={costAxis.maximum}
       xAxisTicks={costAxis.ticks}
-      yAxisLabel="Frontier score"
+      yAxisLabel={scoreLabel}
     />
   );
 };

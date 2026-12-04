@@ -32,6 +32,12 @@ export const parseTerminalBenchLeaderboard = (
     throw new Error(invalidResponse);
   }
 
+  const { leaderboard } = payload;
+  const isExpectedSnapshot =
+    leaderboard.name === "4-1-0" &&
+    (leaderboard.package === undefined ||
+      leaderboard.package === "terminal-bench/terminal-bench");
+  let latestRun: string | undefined;
   const rows = new Map<string, CostLeaderboardRow>();
   for (const item of payload.rows as unknown[]) {
     if (!isFeedRecord(item)) throw new Error(invalidResponse);
@@ -40,6 +46,7 @@ export const parseTerminalBenchLeaderboard = (
       throw new Error(invalidResponse);
     }
 
+    latestRun = getLatestBenchmarkTimestamp(latestRun, item.metadata.date);
     const name = readLabel(item.metadata.model_display);
     const harness = readLabel(item.metadata.agent_display);
     const effort = readFeedText(item.metadata.reasoning_effort);
@@ -76,9 +83,9 @@ export const parseTerminalBenchLeaderboard = (
     throw new Error("Terminal-Bench has no published results.");
   return {
     rows: [...rows.values()],
-    updatedAt: getLatestBenchmarkTimestamp(
-      undefined,
-      payload.leaderboard.updated_at,
-    ),
+    updatedAt: isExpectedSnapshot
+      ? (readFeedText(leaderboard.updated_at) ?? undefined)
+      : undefined,
+    latestRun,
   };
 };
