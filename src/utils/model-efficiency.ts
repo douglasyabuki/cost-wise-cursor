@@ -23,7 +23,7 @@ export const getReasoningEffortOrder = (effort: string): number => {
  * A selected benchmark configuration used to compare model efficiency.
  *
  * @property config - Stable configuration identifier.
- * @property model - Model identifier used for cross-model comparisons.
+ * @property model - Model identifier for the configuration.
  * @property score - Fractional benchmark score.
  * @property cost - Benchmark cost in US dollars, or `null` when unavailable.
  */
@@ -35,11 +35,11 @@ export interface ModelEfficiencyCandidate {
 }
 
 /**
- * Returns whether a candidate is beaten by another model on cost and score.
+ * Returns whether a candidate is beaten by another configuration on cost and score.
  *
  * @param candidate - Configuration being evaluated.
  * @param candidates - Currently selected benchmark configurations.
- * @returns Whether another model has lower cost and at least the same score.
+ * @returns Whether another configuration has lower cost and at least the same score.
  */
 const isCandidateOutperformed = (
   candidate: ModelEfficiencyCandidate,
@@ -58,7 +58,7 @@ const isCandidateOutperformed = (
 
   return candidates.some(
     (competitor) =>
-      competitor.model !== candidate.model &&
+      competitor.config !== candidate.config &&
       competitor.cost !== null &&
       Number.isFinite(competitor.cost) &&
       competitor.cost > 0 &&
@@ -69,12 +69,13 @@ const isCandidateOutperformed = (
 };
 
 /**
- * Returns selected configurations that are outperformed by another model.
+ * Returns selected configurations that are outperformed by another configuration.
  *
- * A configuration is outperformed when another model has a strictly lower
- * positive finite cost and an equal or higher finite score. The comparison is
- * performed independently for every selected configuration, so one model can
- * retain useful levels while its outperformed levels are hidden.
+ * A configuration is outperformed when any other configuration, including
+ * another reasoning effort of the same model, has a strictly lower positive
+ * finite cost and an equal or higher finite score. The comparison is performed
+ * independently for every selected configuration, so one model can retain
+ * useful levels while its outperformed levels are hidden.
  *
  * @param candidates - Currently selected benchmark configurations.
  * @example
